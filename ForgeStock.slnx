@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ForgeStock.Api/ForgeStock.Api.csproj" />
+    <Project Path="src/ForgeStock.Application/ForgeStock.Application.csproj" />
+    <Project Path="src/ForgeStock.Domain/ForgeStock.Domain.csproj" />
+    <Project Path="src/ForgeStock.Host/ForgeStock.Host.csproj" />
+    <Project Path="src/ForgeStock.Infrastructure/ForgeStock.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ForgeStock.Application.Tests/ForgeStock.Application.Tests.csproj" />
+    <Project Path="tests/ForgeStock.Domain.Tests/ForgeStock.Domain.Tests.csproj" />
+    <Project Path="tests/ForgeStock.IntegrationTests/ForgeStock.IntegrationTests.csproj" />
+  </Folder>
+</Solution>
