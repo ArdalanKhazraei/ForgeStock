@@ -1,0 +1,41 @@
+using ForgeStock.Domain.Entities;
+
+namespace ForgeStock.Application.Products;
+
+public sealed record CreateProductInput(string Sku, string Name);
+
+public sealed record RenameProductInput(string Name);
+
+public sealed record ProductOutput(
+    Guid Id,
+    string Sku,
+    string Name,
+    bool IsActive)
+{
+    public static ProductOutput From(Product product) =>
+        new(
+            product.Id,
+            product.Sku,
+            product.Name,
+            product.IsActive);
+}
+
+public interface IProductStore
+{
+    Task<bool> ExistsBySkuAsync(
+        string sku,
+        CancellationToken cancellationToken);
+
+    Task<Product?> GetByIdAsync(
+        Guid id,
+        CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<Product>> ListAsync(
+        CancellationToken cancellationToken);
+
+    Task AddAsync(
+        Product product,
+        CancellationToken cancellationToken);
+
+    Task SaveChangesAsync(CancellationToken cancellationToken);
+}

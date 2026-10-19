@@ -1,0 +1,124 @@
+using ForgeStock.Application.Common;
+using ForgeStock.Domain.Common;
+using ForgeStock.Domain.Entities;
+
+namespace ForgeStock.Application.Products;
+
+public sealed class ProductService(IProductStore store)
+{
+    public async Task<UseCaseResult<ProductOutput>> CreateAsync(
+        CreateProductInput input,
+        CancellationToken cancellationToken = default)
+    {
+        Product product;
+
+        try
+        {
+            product = new Product(input.Sku, input.Name);
+        }
+        catch (DomainException exception)
+        {
+            return UseCaseResult<ProductOutput>.Invalid(
+                exception.Message);
+        }
+
+        if (await store.ExistsBySkuAsync(
+                product.Sku, cancellationToken))
+        {
+            return UseCaseResult<ProductOutput>.Conflict(
+                $"A product with SKU '{product.Sku}' already exists.");
+        }
+
+        try
+        {
+            await store.AddAsync(product, cancellationToken);
+            await store.SaveChangesAsync(cancellationToken);
+        }
+        catch (PersistenceConflictException exception)
+        {
+            return UseCaseResult<ProductOutput>.Conflict(
+                exception.Message);
+        }
+
+        return UseCaseResult<ProductOutput>.Success(
+            ProductOutput.From(product));
+    }
+
+    public async Task<UseCaseResult<ProductOutput>> GetByIdAsync(
+        Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        var product = await store.GetByIdAsync(id, cancellationToken);
+
+        return product is null
+            ? UseCaseResult<ProductOutput>.NotFound(
+                $"Product '{id}' was not found.")
+            : UseCaseResult<ProductOutput>.Success(
+                ProductOutput.From(product));
+    }
+
+    public async Task<IReadOnlyList<ProductOutput>> ListAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var products = await store.ListAsync(cancellationToken);
+
+        return products.Select(ProductOutput.From).ToArray();
+    }
+
+    public async Task<UseCaseResult<ProductOutput>> RenameAsync(
+        Guid id,
+        RenameProductInput input,
+        CancellationToken cancellationToken = default)
+    {
+        var product = await store.GetByIdAsync(id, cancellationToken);
+
+        if (product is null)
+        {
+            return UseCaseResult<ProductOutput>.NotFound(
+                $"Product '{id}' was not found.");
+        }
+
+        try
+        {
+            product.Rename(input.Name);
+        }
+        catch (DomainException exception)
+        {
+            return UseCaseResult<ProductOutput>.Invalid(
+                exception.Message);
+        }
+
+        await store.SaveChangesAsync(cancellationToken);
+
+        return UseCaseResult<ProductOutput>.Success(
+            ProductOutput.From(product));
+    }
+
+    public async Task<UseCaseResult<ProductOutput>> SetActiveAsync(
+        Guid id,
+        bool isActive,
+        CancellationToken cancellationToken = default)
+    {
+        var product = await store.GetByIdAsync(id, cancellationToken);
+
+        if (product is null)
+        {
+            return UseCaseResult<ProductOutput>.NotFound(
+                $"Product '{id}' was not found.");
+        }
+
+        if (isActive)
+        {
+            product.Reactivate();
+        }
+        else
+        {
+            product.Deactivate();
+        }
+
+        await store.SaveChangesAsync(cancellationToken);
+
+        return UseCaseResult<ProductOutput>.Success(
+            ProductOutput.From(product));
+    }
+}

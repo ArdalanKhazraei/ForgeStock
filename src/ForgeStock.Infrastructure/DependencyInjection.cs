@@ -1,5 +1,8 @@
 
+using ForgeStock.Application.Products;
+using ForgeStock.Application.Warehouses;
 using ForgeStock.Infrastructure.Persistence;
+using ForgeStock.Infrastructure.Persistence.Stores;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,6 +22,12 @@ public static class DependencyInjection
 
         services.AddDbContext<ForgeStockDbContext>(options =>
             options.UseNpgsql(connectionString));
+
+        services.AddScoped<IProductStore, EfProductStore>();
+        services.AddScoped<IWarehouseStore, EfWarehouseStore>();
+
+        services.AddScoped<ProductService>();
+        services.AddScoped<WarehouseService>();
 
         return services;
     }
