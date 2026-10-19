@@ -1,0 +1,32 @@
+using ForgeStock.Domain.Entities;
+
+namespace ForgeStock.Application.Inventory;
+
+public interface IInventoryOperationStore
+{
+    Task<T> ExecuteInTransactionAsync<T>(
+        Func<IInventoryOperationSession, CancellationToken, Task<T>> operation,
+        CancellationToken cancellationToken);
+}
+
+public interface IInventoryOperationSession
+{
+    Task<Product?> GetProductAsync(
+        Guid id,
+        CancellationToken cancellationToken);
+
+    Task<Warehouse?> GetWarehouseAsync(
+        Guid id,
+        CancellationToken cancellationToken);
+
+    Task<InventoryBalance?> GetBalanceAsync(
+        Guid productId,
+        Guid warehouseId,
+        CancellationToken cancellationToken);
+
+    void AddBalance(InventoryBalance balance);
+
+    void AddMovement(StockMovement movement);
+
+    Task SaveChangesAsync(CancellationToken cancellationToken);
+}

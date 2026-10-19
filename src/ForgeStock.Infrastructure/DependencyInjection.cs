@@ -6,6 +6,7 @@ using ForgeStock.Infrastructure.Persistence.Stores;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using ForgeStock.Application.Inventory;
 
 namespace ForgeStock.Infrastructure;
 
@@ -28,6 +29,11 @@ public static class DependencyInjection
 
         services.AddScoped<ProductService>();
         services.AddScoped<WarehouseService>();
+
+        services.AddScoped<
+            IInventoryOperationStore,
+            EfInventoryOperationStore>();
+        services.AddScoped<InventoryOperationService>();
 
         return services;
     }
