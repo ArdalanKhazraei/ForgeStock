@@ -1,6 +1,7 @@
 
 using ForgeStock.Infrastructure;
 using ForgeStock.Infrastructure.Persistence;
+using ForgeStock.Api;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -27,6 +28,8 @@ app.MapGet("/health/database", async (
         ? Results.Ok(new { status = "healthy", database = "connected" })
         : Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
 });
+
+app.MapForgeStockEndpoints();
 
 app.Run();
 
