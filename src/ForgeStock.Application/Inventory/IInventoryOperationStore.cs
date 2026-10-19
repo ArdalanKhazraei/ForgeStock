@@ -29,4 +29,10 @@ public interface IInventoryOperationSession
     void AddMovement(StockMovement movement);
 
     Task SaveChangesAsync(CancellationToken cancellationToken);
+
+    Task<StockReservation?> GetReservationAsync(
+    Guid id,
+    CancellationToken cancellationToken);
+
+    void AddReservation(StockReservation reservation);
 }

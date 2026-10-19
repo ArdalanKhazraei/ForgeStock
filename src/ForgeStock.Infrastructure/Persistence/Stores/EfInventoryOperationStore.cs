@@ -67,5 +67,15 @@ public sealed class EfInventoryOperationStore(
         public async Task SaveChangesAsync(
             CancellationToken cancellationToken) =>
             await db.SaveChangesAsync(cancellationToken);
+
+        public Task<StockReservation?> GetReservationAsync(
+            Guid id,
+            CancellationToken cancellationToken) =>
+            db.StockReservations.FirstOrDefaultAsync(
+                reservation => reservation.Id == id,
+                cancellationToken);
+
+        public void AddReservation(StockReservation reservation) =>
+            db.StockReservations.Add(reservation);
     }
 }

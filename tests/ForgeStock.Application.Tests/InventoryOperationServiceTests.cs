@@ -146,6 +146,8 @@ public sealed class InventoryOperationServiceTests
         public List<InventoryBalance> Balances { get; } = [];
         public List<StockMovement> Movements { get; } = [];
 
+        public List<StockReservation> Reservations { get; } = [];
+
         public async Task<T> ExecuteInTransactionAsync<T>(
             Func<IInventoryOperationSession, CancellationToken, Task<T>> operation,
             CancellationToken cancellationToken)
@@ -187,6 +189,15 @@ public sealed class InventoryOperationServiceTests
             public Task SaveChangesAsync(
                 CancellationToken cancellationToken) =>
                 Task.CompletedTask;
+
+            public Task<StockReservation?> GetReservationAsync(
+                Guid id,
+                CancellationToken cancellationToken) =>
+                Task.FromResult(
+                    store.Reservations.FirstOrDefault(r => r.Id == id));
+
+            public void AddReservation(StockReservation reservation) =>
+                store.Reservations.Add(reservation);
         }
     }
 }

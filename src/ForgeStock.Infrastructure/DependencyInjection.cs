@@ -33,7 +33,10 @@ public static class DependencyInjection
         services.AddScoped<
             IInventoryOperationStore,
             EfInventoryOperationStore>();
+
         services.AddScoped<InventoryOperationService>();
+
+        services.AddScoped<StockReservationService>();
 
         return services;
     }
