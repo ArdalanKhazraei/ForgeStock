@@ -38,6 +38,8 @@ public static class DependencyInjection
 
         services.AddScoped<StockReservationService>();
 
+        services.AddScoped<StockTransferService>();
+
         return services;
     }
 }
