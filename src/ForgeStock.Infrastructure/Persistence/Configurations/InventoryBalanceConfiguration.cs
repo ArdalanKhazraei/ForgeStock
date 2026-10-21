@@ -35,6 +35,10 @@ public sealed class InventoryBalanceConfiguration
             .HasPrecision(18, InventoryBalance.QuantityDecimalPlaces)
             .IsRequired();
 
+        builder.Property(balance => balance.Version)
+            .IsConcurrencyToken()
+            .IsRequired();
+
         // AvailableQuantity is calculated from the other two properties.
         builder.Ignore(balance => balance.AvailableQuantity);
 

@@ -17,6 +17,12 @@ public sealed class InventoryBalance
 
     public decimal ReservedQuantity { get; private set; }
 
+    /// <summary>
+    /// Application-managed optimistic concurrency token.
+    /// A new token is assigned after every successful balance mutation.
+    /// </summary>
+    public Guid Version { get; private set; }
+
     public decimal AvailableQuantity => OnHandQuantity - ReservedQuantity;
 
     // EF Core can use this constructor when materializing an entity.
@@ -41,6 +47,7 @@ public sealed class InventoryBalance
         WarehouseId = warehouseId;
         OnHandQuantity = 0m;
         ReservedQuantity = 0m;
+        Version = Guid.NewGuid();
     }
 
     public void ReceiveStock(decimal quantity)
@@ -48,6 +55,7 @@ public sealed class InventoryBalance
         ValidatePositiveQuantity(quantity);
 
         OnHandQuantity += quantity;
+        AdvanceVersion();
     }
 
     public void ShipStock(decimal quantity)
@@ -61,6 +69,7 @@ public sealed class InventoryBalance
         }
 
         OnHandQuantity -= quantity;
+        AdvanceVersion();
     }
 
     public void ReserveStock(decimal quantity)
@@ -74,6 +83,7 @@ public sealed class InventoryBalance
         }
 
         ReservedQuantity += quantity;
+        AdvanceVersion();
     }
 
     public void ReleaseReservation(decimal quantity)
@@ -87,6 +97,7 @@ public sealed class InventoryBalance
         }
 
         ReservedQuantity -= quantity;
+        AdvanceVersion();
     }
 
     public void FulfillReservation(decimal quantity)
@@ -101,6 +112,12 @@ public sealed class InventoryBalance
 
         ReservedQuantity -= quantity;
         OnHandQuantity -= quantity;
+        AdvanceVersion();
+    }
+
+    private void AdvanceVersion()
+    {
+        Version = Guid.NewGuid();
     }
 
     private static void ValidatePositiveQuantity(decimal quantity)
