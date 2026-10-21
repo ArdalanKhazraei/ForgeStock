@@ -24,6 +24,15 @@ public sealed class EfInventoryOperationStore(
 
             return result;
         }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            await transaction.RollbackAsync(CancellationToken.None);
+
+            throw new InventoryConcurrencyException(
+                "The inventory balance was changed by another operation. "
+                + "Reload the inventory and try again.",
+                exception);
+        }
         catch
         {
             await transaction.RollbackAsync(CancellationToken.None);

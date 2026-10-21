@@ -1,4 +1,5 @@
 using ForgeStock.Domain.Entities;
+using ForgeStock.Application.Inventory;
 using ForgeStock.Infrastructure.Persistence;
 using ForgeStock.Infrastructure.Persistence.Stores;
 using Microsoft.EntityFrameworkCore;
@@ -95,10 +96,10 @@ public sealed class InventoryConcurrencyTests : IAsyncLifetime
 
                 return true;
             }
-            catch (DbUpdateConcurrencyException)
+            catch (InventoryConcurrencyException)
             {
-                // Expected for the competing update once concurrency
-                // protection is implemented.
+                // Infrastructure translates EF Core's concurrency exception
+                // into an application-level inventory conflict.
                 return false;
             }
         }

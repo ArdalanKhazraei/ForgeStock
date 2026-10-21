@@ -147,5 +147,11 @@ public sealed class InventoryOperationService(
             return UseCaseResult<InventoryOperationOutput>.Invalid(
                 exception.Message);
         }
+
+        catch (InventoryConcurrencyException exception)
+        {
+            return UseCaseResult<InventoryOperationOutput>.Conflict(
+                exception.Message);
+        }
     }
 }
