@@ -1,6 +1,7 @@
 using ForgeStock.Application.Inventory;
 using ForgeStock.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace ForgeStock.Infrastructure.Persistence.Stores;
 
@@ -30,6 +31,16 @@ public sealed class EfInventoryOperationStore(
 
             throw new InventoryConcurrencyException(
                 "The inventory balance was changed by another operation. "
+                + "Reload the inventory and try again.",
+                exception);
+        }
+        catch (DbUpdateException exception)
+            when (IsInventoryBalanceUniqueViolation(exception))
+        {
+            await transaction.RollbackAsync(CancellationToken.None);
+
+            throw new InventoryConcurrencyException(
+                "The inventory balance was created by another operation. "
                 + "Reload the inventory and try again.",
                 exception);
         }
@@ -86,5 +97,15 @@ public sealed class EfInventoryOperationStore(
 
         public void AddReservation(StockReservation reservation) =>
             db.StockReservations.Add(reservation);
+    }
+
+    private static bool IsInventoryBalanceUniqueViolation(
+        DbUpdateException exception)
+    {
+        return exception.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+            ConstraintName: "ux_inventory_balances_product_warehouse"
+        };
     }
 }
