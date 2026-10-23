@@ -159,6 +159,98 @@ public sealed class StockReservationServiceTests
         Assert.Empty(setup.Store.Movements);
     }
 
+    [Fact]
+    public async Task CreateAsync_WithNegativeQuantity_ReturnsInvalid()
+    {
+        var setup = new TestSetup();
+        setup.AddStock(10m);
+        var service = new StockReservationService(setup.Store);
+
+        var result = await service.CreateAsync(
+            new CreateStockReservationInput(
+                setup.Product.Id,
+                setup.Warehouse.Id,
+                -2m,
+                "ORDER-NEGATIVE"));
+
+        Assert.Equal(UseCaseStatus.Invalid, result.Status);
+        Assert.Equal(0m, setup.Store.Balances[0].ReservedQuantity);
+        Assert.Empty(setup.Store.Reservations);
+    }
+
+    [Fact]
+    public async Task CreateAsync_WithInactiveProduct_ReturnsInvalid()
+    {
+        var setup = new TestSetup();
+        setup.Product.Deactivate();
+        setup.AddStock(10m);
+        var service = new StockReservationService(setup.Store);
+
+        var result = await service.CreateAsync(
+            new CreateStockReservationInput(
+                setup.Product.Id,
+                setup.Warehouse.Id,
+                2m,
+                "ORDER-INACTIVE-PRODUCT"));
+
+        Assert.Equal(UseCaseStatus.Invalid, result.Status);
+        Assert.Equal(0m, setup.Store.Balances[0].ReservedQuantity);
+        Assert.Empty(setup.Store.Reservations);
+    }
+
+    [Fact]
+    public async Task CreateAsync_WithInactiveWarehouse_ReturnsInvalid()
+    {
+        var setup = new TestSetup();
+        setup.Warehouse.Deactivate();
+        setup.AddStock(10m);
+        var service = new StockReservationService(setup.Store);
+
+        var result = await service.CreateAsync(
+            new CreateStockReservationInput(
+                setup.Product.Id,
+                setup.Warehouse.Id,
+                2m,
+                "ORDER-INACTIVE-WAREHOUSE"));
+
+        Assert.Equal(UseCaseStatus.Invalid, result.Status);
+        Assert.Equal(0m, setup.Store.Balances[0].ReservedQuantity);
+        Assert.Empty(setup.Store.Reservations);
+    }
+
+    [Fact]
+    public async Task CreateAsync_WithMissingWarehouse_ReturnsNotFound()
+    {
+        var setup = new TestSetup();
+        setup.AddStock(10m);
+        var service = new StockReservationService(setup.Store);
+
+        var result = await service.CreateAsync(
+            new CreateStockReservationInput(
+                setup.Product.Id,
+                Guid.NewGuid(),
+                2m,
+                "ORDER-MISSING-WAREHOUSE"));
+
+        Assert.Equal(UseCaseStatus.NotFound, result.Status);
+        Assert.Equal(0m, setup.Store.Balances[0].ReservedQuantity);
+        Assert.Empty(setup.Store.Reservations);
+    }
+
+    [Fact]
+    public async Task CancelAsync_WhenReservationMissing_ReturnsNotFound()
+    {
+        var setup = new TestSetup();
+        setup.AddStock(10m);
+        var service = new StockReservationService(setup.Store);
+
+        var result = await service.CancelAsync(Guid.NewGuid());
+
+        Assert.Equal(UseCaseStatus.NotFound, result.Status);
+        Assert.Equal(0m, setup.Store.Balances[0].ReservedQuantity);
+        Assert.Empty(setup.Store.Movements);
+    }
+
     private sealed class TestSetup
     {
         public FakeStore Store { get; } = new();

@@ -138,6 +138,52 @@ public sealed class InventoryOperationServiceTests
         Assert.Empty(store.Movements);
     }
 
+    [Fact]
+    public async Task ReceiveAsync_WithInactiveWarehouse_IsInvalid()
+    {
+        var store = new FakeInventoryOperationStore();
+        var product = new Product("SKU-1", "Widget");
+        var warehouse = new Warehouse("WH-1", "Main");
+        warehouse.Deactivate();
+
+        store.Products.Add(product);
+        store.Warehouses.Add(warehouse);
+
+        var service = new InventoryOperationService(store);
+
+        var result = await service.ReceiveAsync(
+            new ReceiveStockInput(
+                product.Id,
+                warehouse.Id,
+                5m,
+                "PO-INACTIVE-WAREHOUSE"));
+
+        Assert.Equal(UseCaseStatus.Invalid, result.Status);
+        Assert.Empty(store.Balances);
+        Assert.Empty(store.Movements);
+    }
+
+    [Fact]
+    public async Task ReceiveAsync_WithMissingWarehouse_ReturnsNotFound()
+    {
+        var store = new FakeInventoryOperationStore();
+        var product = new Product("SKU-1", "Widget");
+        store.Products.Add(product);
+
+        var service = new InventoryOperationService(store);
+
+        var result = await service.ReceiveAsync(
+            new ReceiveStockInput(
+                product.Id,
+                Guid.NewGuid(),
+                5m,
+                "PO-MISSING-WAREHOUSE"));
+
+        Assert.Equal(UseCaseStatus.NotFound, result.Status);
+        Assert.Empty(store.Balances);
+        Assert.Empty(store.Movements);
+    }
+
     private sealed class FakeInventoryOperationStore
         : IInventoryOperationStore
     {
