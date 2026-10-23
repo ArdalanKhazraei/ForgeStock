@@ -35,10 +35,14 @@ public static class DependencyInjection
             EfInventoryOperationStore>();
 
         services.AddScoped<InventoryOperationService>();
-
         services.AddScoped<StockReservationService>();
-
         services.AddScoped<StockTransferService>();
+
+        services.AddScoped<
+            IInventoryBalanceReadStore,
+            EfInventoryBalanceReadStore>();
+
+        services.AddScoped<InventoryBalanceQueryService>();
 
         return services;
     }
