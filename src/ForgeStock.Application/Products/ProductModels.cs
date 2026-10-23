@@ -1,4 +1,5 @@
 using ForgeStock.Domain.Entities;
+using ForgeStock.Application.Common;
 
 namespace ForgeStock.Application.Products;
 
@@ -30,7 +31,11 @@ public interface IProductStore
         Guid id,
         CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<Product>> ListAsync(
+    Task<PagedResult<Product>> ListAsync(
+        string? search,
+        bool? isActive,
+        int page,
+        int pageSize,
         CancellationToken cancellationToken);
 
     Task AddAsync(

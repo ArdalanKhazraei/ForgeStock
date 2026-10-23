@@ -82,11 +82,16 @@ public sealed class WarehouseServiceTests
         store.Warehouses.Add(new Warehouse("WH-A", "First"));
         var service = new WarehouseService(store);
 
-        var result = await service.ListAsync();
+        var result = await service.ListAsync(
+            search: null,
+            isActive: null,
+            page: 1,
+            pageSize: 20);
 
-        Assert.Equal(2, result.Count);
-        Assert.Contains(result, warehouse => warehouse.Code == "WH-A");
-        Assert.Contains(result, warehouse => warehouse.Code == "WH-B");
+        Assert.Equal(2, result.TotalCount);
+        Assert.Equal(1, result.TotalPages);
+        Assert.Contains(result.Items, warehouse => warehouse.Code == "WH-A");
+        Assert.Contains(result.Items, warehouse => warehouse.Code == "WH-B");
     }
 
     [Fact]
@@ -150,10 +155,43 @@ public sealed class WarehouseServiceTests
             CancellationToken cancellationToken) =>
             Task.FromResult(Warehouses.FirstOrDefault(w => w.Id == id));
 
-        public Task<IReadOnlyList<Warehouse>> ListAsync(
-            CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<Warehouse>>(
-                Warehouses.ToArray());
+        public Task<PagedResult<Warehouse>> ListAsync(
+            string? search,
+            bool? isActive,
+            int page,
+            int pageSize,
+            CancellationToken cancellationToken)
+        {
+            IEnumerable<Warehouse> query = Warehouses;
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.Trim();
+
+                query = query.Where(warehouse =>
+                    warehouse.Code.Contains(term, StringComparison.OrdinalIgnoreCase)
+                    || warehouse.Name.Contains(term, StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (isActive.HasValue)
+            {
+                query = query.Where(warehouse =>
+                    warehouse.IsActive == isActive.Value);
+            }
+
+            var ordered = query
+                .OrderBy(warehouse => warehouse.Code)
+                .ThenBy(warehouse => warehouse.Id)
+                .ToArray();
+
+            var result = new PagedResult<Warehouse>(
+                ordered.Skip((page - 1) * pageSize).Take(pageSize).ToArray(),
+                page,
+                pageSize,
+                ordered.Length);
+
+            return Task.FromResult(result);
+        }
 
         public Task AddAsync(
             Warehouse warehouse,

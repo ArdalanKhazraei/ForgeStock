@@ -63,16 +63,58 @@ public static class ForgeStockEndpoints
 
         group.MapGet("/", async (
             ProductService service,
-            CancellationToken cancellationToken) =>
+            CancellationToken cancellationToken,
+            string? search = null,
+            bool? isActive = null,
+            int page = 1,
+            int pageSize = 20) =>
         {
-            var products = await service.ListAsync(cancellationToken);
+            var errors = new Dictionary<string, string[]>();
 
-            return Results.Ok(products.Select(ProductResponse.From));
+            if (page < 1)
+            {
+                errors["page"] = ["Page must be at least 1."];
+            }
+
+            if (pageSize is < 1 or > 100)
+            {
+                errors["pageSize"] = ["Page size must be between 1 and 100."];
+            }
+
+            if (page >= 1
+                && pageSize is >= 1 and <= 100
+                && page > int.MaxValue / pageSize)
+            {
+                errors["page"] = ["The requested page is too large."];
+            }
+
+            if (errors.Count > 0)
+            {
+                return Results.ValidationProblem(errors);
+            }
+
+            var result = await service.ListAsync(
+                search,
+                isActive,
+                page,
+                pageSize,
+                cancellationToken);
+
+            return Results.Ok(new
+            {
+                items = result.Items.Select(ProductResponse.From),
+                result.Page,
+                result.PageSize,
+                result.TotalCount,
+                result.TotalPages
+            });
         })
         .WithName("ListProducts")
         .WithSummary("List products")
-        .WithDescription("Returns the products currently registered.")
-        .Produces<IEnumerable<ProductResponse>>(StatusCodes.Status200OK)
+        .WithDescription(
+            "Returns a filtered page of products. Search matches SKU or name.")
+        .Produces(StatusCodes.Status200OK)
+        .ProducesValidationProblem(StatusCodes.Status400BadRequest)
         .ProducesProblem(StatusCodes.Status500InternalServerError);
 
         group.MapGet("/{id:guid}", async (
@@ -214,16 +256,58 @@ public static class ForgeStockEndpoints
 
         group.MapGet("/", async (
             WarehouseService service,
-            CancellationToken cancellationToken) =>
+            CancellationToken cancellationToken,
+            string? search = null,
+            bool? isActive = null,
+            int page = 1,
+            int pageSize = 20) =>
         {
-            var warehouses = await service.ListAsync(cancellationToken);
+            var errors = new Dictionary<string, string[]>();
 
-            return Results.Ok(warehouses.Select(WarehouseResponse.From));
+            if (page < 1)
+            {
+                errors["page"] = ["Page must be at least 1."];
+            }
+
+            if (pageSize is < 1 or > 100)
+            {
+                errors["pageSize"] = ["Page size must be between 1 and 100."];
+            }
+
+            if (page >= 1
+                && pageSize is >= 1 and <= 100
+                && page > int.MaxValue / pageSize)
+            {
+                errors["page"] = ["The requested page is too large."];
+            }
+
+            if (errors.Count > 0)
+            {
+                return Results.ValidationProblem(errors);
+            }
+
+            var result = await service.ListAsync(
+                search,
+                isActive,
+                page,
+                pageSize,
+                cancellationToken);
+
+            return Results.Ok(new
+            {
+                items = result.Items.Select(WarehouseResponse.From),
+                result.Page,
+                result.PageSize,
+                result.TotalCount,
+                result.TotalPages
+            });
         })
         .WithName("ListWarehouses")
         .WithSummary("List warehouses")
-        .WithDescription("Returns the warehouses currently registered.")
-        .Produces<IEnumerable<WarehouseResponse>>(StatusCodes.Status200OK)
+        .WithDescription(
+            "Returns a filtered page of warehouses. Search matches code or name.")
+        .Produces(StatusCodes.Status200OK)
+        .ProducesValidationProblem(StatusCodes.Status400BadRequest)
         .ProducesProblem(StatusCodes.Status500InternalServerError);
 
         group.MapGet("/{id:guid}", async (

@@ -82,11 +82,18 @@ public sealed class ProductServiceTests
         store.Products.Add(new Product("SKU-A", "First"));
         var service = new ProductService(store);
 
-        var result = await service.ListAsync();
+        var result = await service.ListAsync(
+            search: null,
+            isActive: null,
+            page: 1,
+            pageSize: 20);
 
-        Assert.Equal(2, result.Count);
-        Assert.Contains(result, product => product.Sku == "SKU-A");
-        Assert.Contains(result, product => product.Sku == "SKU-B");
+        Assert.Equal(2, result.TotalCount);
+        Assert.Equal(1, result.TotalPages);
+        Assert.Equal(1, result.Page);
+        Assert.Equal(20, result.PageSize);
+        Assert.Contains(result.Items, product => product.Sku == "SKU-A");
+        Assert.Contains(result.Items, product => product.Sku == "SKU-B");
     }
 
     [Fact]
@@ -150,9 +157,43 @@ public sealed class ProductServiceTests
             CancellationToken cancellationToken) =>
             Task.FromResult(Products.FirstOrDefault(p => p.Id == id));
 
-        public Task<IReadOnlyList<Product>> ListAsync(
-            CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<Product>>(Products.ToArray());
+        public Task<PagedResult<Product>> ListAsync(
+            string? search,
+            bool? isActive,
+            int page,
+            int pageSize,
+            CancellationToken cancellationToken)
+        {
+            IEnumerable<Product> query = Products;
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.Trim();
+
+                query = query.Where(product =>
+                    product.Sku.Contains(term, StringComparison.OrdinalIgnoreCase)
+                    || product.Name.Contains(term, StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (isActive.HasValue)
+            {
+                query = query.Where(product =>
+                    product.IsActive == isActive.Value);
+            }
+
+            var ordered = query
+                .OrderBy(product => product.Sku)
+                .ThenBy(product => product.Id)
+                .ToArray();
+
+            var result = new PagedResult<Product>(
+                ordered.Skip((page - 1) * pageSize).Take(pageSize).ToArray(),
+                page,
+                pageSize,
+                ordered.Length);
+
+            return Task.FromResult(result);
+        }
 
         public Task AddAsync(
             Product product,

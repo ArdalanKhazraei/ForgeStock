@@ -23,12 +23,45 @@ public sealed class EfWarehouseStore(ForgeStockDbContext db)
             warehouse => warehouse.Id == id,
             cancellationToken);
 
-    public async Task<IReadOnlyList<Warehouse>> ListAsync(
-        CancellationToken cancellationToken) =>
-        await db.Warehouses
-            .AsNoTracking()
+    public async Task<PagedResult<Warehouse>> ListAsync(
+        string? search,
+        bool? isActive,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken)
+    {
+        var query = db.Warehouses.AsNoTracking();
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+
+            query = query.Where(warehouse =>
+                warehouse.Code.Contains(term)
+                || warehouse.Name.Contains(term));
+        }
+
+        if (isActive.HasValue)
+        {
+            query = query.Where(warehouse =>
+                warehouse.IsActive == isActive.Value);
+        }
+
+        var totalCount = await query.CountAsync(cancellationToken);
+
+        var items = await query
             .OrderBy(warehouse => warehouse.Code)
+            .ThenBy(warehouse => warehouse.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .ToListAsync(cancellationToken);
+
+        return new PagedResult<Warehouse>(
+            items,
+            page,
+            pageSize,
+            totalCount);
+    }
 
     public async Task AddAsync(
         Warehouse warehouse,

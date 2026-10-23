@@ -57,12 +57,25 @@ public sealed class ProductService(IProductStore store)
                 ProductOutput.From(product));
     }
 
-    public async Task<IReadOnlyList<ProductOutput>> ListAsync(
+    public async Task<PagedResult<ProductOutput>> ListAsync(
+        string? search,
+        bool? isActive,
+        int page,
+        int pageSize,
         CancellationToken cancellationToken = default)
     {
-        var products = await store.ListAsync(cancellationToken);
+        var result = await store.ListAsync(
+            search,
+            isActive,
+            page,
+            pageSize,
+            cancellationToken);
 
-        return products.Select(ProductOutput.From).ToArray();
+        return new PagedResult<ProductOutput>(
+            result.Items.Select(ProductOutput.From).ToArray(),
+            result.Page,
+            result.PageSize,
+            result.TotalCount);
     }
 
     public async Task<UseCaseResult<ProductOutput>> RenameAsync(

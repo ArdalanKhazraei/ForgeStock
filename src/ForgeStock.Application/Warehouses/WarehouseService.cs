@@ -57,12 +57,25 @@ public sealed class WarehouseService(IWarehouseStore store)
                 WarehouseOutput.From(warehouse));
     }
 
-    public async Task<IReadOnlyList<WarehouseOutput>> ListAsync(
+    public async Task<PagedResult<WarehouseOutput>> ListAsync(
+        string? search,
+        bool? isActive,
+        int page,
+        int pageSize,
         CancellationToken cancellationToken = default)
     {
-        var warehouses = await store.ListAsync(cancellationToken);
+        var result = await store.ListAsync(
+            search,
+            isActive,
+            page,
+            pageSize,
+            cancellationToken);
 
-        return warehouses.Select(WarehouseOutput.From).ToArray();
+        return new PagedResult<WarehouseOutput>(
+            result.Items.Select(WarehouseOutput.From).ToArray(),
+            result.Page,
+            result.PageSize,
+            result.TotalCount);
     }
 
     public async Task<UseCaseResult<WarehouseOutput>> RenameAsync(
