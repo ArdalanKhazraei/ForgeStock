@@ -67,9 +67,9 @@ public sealed class StockTransferPersistenceTests : IAsyncLifetime
             .ToListAsync();
 
         var sourcePersisted = Assert.Single(
-            balances.Where(balance => balance.WarehouseId == sourceWarehouse.Id));
+            balances, balance => balance.WarehouseId == sourceWarehouse.Id);
         var destinationPersisted = Assert.Single(
-            balances.Where(balance => balance.WarehouseId == destinationWarehouse.Id));
+            balances, balance => balance.WarehouseId == destinationWarehouse.Id);
 
         Assert.Equal(6m, sourcePersisted.OnHandQuantity);
         Assert.Equal(4m, destinationPersisted.OnHandQuantity);
@@ -85,9 +85,9 @@ public sealed class StockTransferPersistenceTests : IAsyncLifetime
         Assert.Equal(2, movements.Count);
 
         var inbound = Assert.Single(
-            movements.Where(movement => movement.Type == StockMovementType.TransferIn));
+            movements, movement => movement.Type == StockMovementType.TransferIn);
         var outbound = Assert.Single(
-            movements.Where(movement => movement.Type == StockMovementType.TransferOut));
+            movements, movement => movement.Type == StockMovementType.TransferOut);
 
         Assert.Equal(output.InboundMovementId, inbound.Id);
         Assert.Equal(output.OutboundMovementId, outbound.Id);
