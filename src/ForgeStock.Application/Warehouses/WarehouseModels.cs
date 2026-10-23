@@ -36,6 +36,8 @@ public interface IWarehouseStore
         bool? isActive,
         int page,
         int pageSize,
+        string sortBy,
+        string sortDirection,
         CancellationToken cancellationToken);
 
     Task AddAsync(

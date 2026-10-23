@@ -160,6 +160,8 @@ public sealed class WarehouseServiceTests
             bool? isActive,
             int page,
             int pageSize,
+            string sortBy,
+            string sortDirection,
             CancellationToken cancellationToken)
         {
             IEnumerable<Warehouse> query = Warehouses;
@@ -179,18 +181,24 @@ public sealed class WarehouseServiceTests
                     warehouse.IsActive == isActive.Value);
             }
 
-            var ordered = query
-                .OrderBy(warehouse => warehouse.Code)
+            IOrderedEnumerable<Warehouse> ordered = (sortBy, sortDirection) switch
+            {
+                ("code", "asc") => query.OrderBy(warehouse => warehouse.Code),
+                ("code", "desc") => query.OrderByDescending(warehouse => warehouse.Code),
+                ("name", "asc") => query.OrderBy(warehouse => warehouse.Name),
+                ("name", "desc") => query.OrderByDescending(warehouse => warehouse.Name),
+                _ => query.OrderBy(warehouse => warehouse.Code)
+            };
+
+            var items = ordered
                 .ThenBy(warehouse => warehouse.Id)
                 .ToArray();
 
-            var result = new PagedResult<Warehouse>(
-                ordered.Skip((page - 1) * pageSize).Take(pageSize).ToArray(),
+            return Task.FromResult(new PagedResult<Warehouse>(
+                items.Skip((page - 1) * pageSize).Take(pageSize).ToArray(),
                 page,
                 pageSize,
-                ordered.Length);
-
-            return Task.FromResult(result);
+                items.Length));
         }
 
         public Task AddAsync(

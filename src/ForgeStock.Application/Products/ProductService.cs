@@ -62,6 +62,8 @@ public sealed class ProductService(IProductStore store)
         bool? isActive,
         int page,
         int pageSize,
+        string sortBy = "sku",
+        string sortDirection = "asc",
         CancellationToken cancellationToken = default)
     {
         var result = await store.ListAsync(
@@ -69,6 +71,8 @@ public sealed class ProductService(IProductStore store)
             isActive,
             page,
             pageSize,
+            sortBy,
+            sortDirection,
             cancellationToken);
 
         return new PagedResult<ProductOutput>(

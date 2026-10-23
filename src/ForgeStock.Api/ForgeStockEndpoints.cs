@@ -67,7 +67,9 @@ public static class ForgeStockEndpoints
             string? search = null,
             bool? isActive = null,
             int page = 1,
-            int pageSize = 20) =>
+            int pageSize = 20,
+            string sortBy = "sku",
+            string sortDirection = "asc") =>
         {
             var errors = new Dictionary<string, string[]>();
 
@@ -88,6 +90,23 @@ public static class ForgeStockEndpoints
                 errors["page"] = ["The requested page is too large."];
             }
 
+            sortBy = sortBy.ToLowerInvariant();
+            sortDirection = sortDirection.ToLowerInvariant();
+
+            if (sortBy is not ("sku" or "name"))
+            {
+                errors["sortBy"] = [
+                    "Sort field must be either 'sku' or 'name'."
+                ];
+            }
+
+            if (sortDirection is not ("asc" or "desc"))
+            {
+                errors["sortDirection"] = [
+                    "Sort direction must be either 'asc' or 'desc'."
+                ];
+            }
+
             if (errors.Count > 0)
             {
                 return Results.ValidationProblem(errors);
@@ -98,6 +117,8 @@ public static class ForgeStockEndpoints
                 isActive,
                 page,
                 pageSize,
+                sortBy,
+                sortDirection,
                 cancellationToken);
 
             return Results.Ok(new
@@ -112,7 +133,8 @@ public static class ForgeStockEndpoints
         .WithName("ListProducts")
         .WithSummary("List products")
         .WithDescription(
-            "Returns a filtered page of products. Search matches SKU or name.")
+            "Returns a filtered, sorted page of products. Search matches SKU or name. " +
+            "Sort fields: sku, name. Sort directions: asc, desc.")
         .Produces(StatusCodes.Status200OK)
         .ProducesValidationProblem(StatusCodes.Status400BadRequest)
         .ProducesProblem(StatusCodes.Status500InternalServerError);
@@ -260,7 +282,9 @@ public static class ForgeStockEndpoints
             string? search = null,
             bool? isActive = null,
             int page = 1,
-            int pageSize = 20) =>
+            int pageSize = 20,
+            string sortBy = "code",
+            string sortDirection = "asc") =>
         {
             var errors = new Dictionary<string, string[]>();
 
@@ -281,6 +305,23 @@ public static class ForgeStockEndpoints
                 errors["page"] = ["The requested page is too large."];
             }
 
+            sortBy = sortBy.ToLowerInvariant();
+            sortDirection = sortDirection.ToLowerInvariant();
+
+            if (sortBy is not ("code" or "name"))
+            {
+                errors["sortBy"] = [
+                    "Sort field must be either 'code' or 'name'."
+                ];
+            }
+
+            if (sortDirection is not ("asc" or "desc"))
+            {
+                errors["sortDirection"] = [
+                    "Sort direction must be either 'asc' or 'desc'."
+                ];
+            }
+
             if (errors.Count > 0)
             {
                 return Results.ValidationProblem(errors);
@@ -291,6 +332,8 @@ public static class ForgeStockEndpoints
                 isActive,
                 page,
                 pageSize,
+                sortBy,
+                sortDirection,
                 cancellationToken);
 
             return Results.Ok(new
@@ -305,7 +348,8 @@ public static class ForgeStockEndpoints
         .WithName("ListWarehouses")
         .WithSummary("List warehouses")
         .WithDescription(
-            "Returns a filtered page of warehouses. Search matches code or name.")
+            "Returns a filtered, sorted page of warehouses. Search matches code or name. " +
+            "Sort fields: code, name. Sort directions: asc, desc.")
         .Produces(StatusCodes.Status200OK)
         .ProducesValidationProblem(StatusCodes.Status400BadRequest)
         .ProducesProblem(StatusCodes.Status500InternalServerError);

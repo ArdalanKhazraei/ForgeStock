@@ -162,6 +162,8 @@ public sealed class ProductServiceTests
             bool? isActive,
             int page,
             int pageSize,
+            string sortBy,
+            string sortDirection,
             CancellationToken cancellationToken)
         {
             IEnumerable<Product> query = Products;
@@ -181,20 +183,25 @@ public sealed class ProductServiceTests
                     product.IsActive == isActive.Value);
             }
 
-            var ordered = query
-                .OrderBy(product => product.Sku)
+            IOrderedEnumerable<Product> ordered = (sortBy, sortDirection) switch
+            {
+                ("sku", "asc") => query.OrderBy(product => product.Sku),
+                ("sku", "desc") => query.OrderByDescending(product => product.Sku),
+                ("name", "asc") => query.OrderBy(product => product.Name),
+                ("name", "desc") => query.OrderByDescending(product => product.Name),
+                _ => query.OrderBy(product => product.Sku)
+            };
+
+            var items = ordered
                 .ThenBy(product => product.Id)
                 .ToArray();
 
-            var result = new PagedResult<Product>(
-                ordered.Skip((page - 1) * pageSize).Take(pageSize).ToArray(),
+            return Task.FromResult(new PagedResult<Product>(
+                items.Skip((page - 1) * pageSize).Take(pageSize).ToArray(),
                 page,
                 pageSize,
-                ordered.Length);
-
-            return Task.FromResult(result);
+                items.Length));
         }
-
         public Task AddAsync(
             Product product,
             CancellationToken cancellationToken)

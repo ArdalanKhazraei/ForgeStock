@@ -28,6 +28,8 @@ public sealed class EfProductStore(ForgeStockDbContext db)
         bool? isActive,
         int page,
         int pageSize,
+        string sortBy,
+        string sortDirection,
         CancellationToken cancellationToken)
     {
         var query = db.Products.AsNoTracking();
@@ -49,8 +51,17 @@ public sealed class EfProductStore(ForgeStockDbContext db)
 
         var totalCount = await query.CountAsync(cancellationToken);
 
-        var items = await query
-            .OrderBy(product => product.Sku)
+        IOrderedQueryable<Product> orderedQuery =
+            (sortBy, sortDirection) switch
+            {
+                ("sku", "asc") => query.OrderBy(product => product.Sku),
+                ("sku", "desc") => query.OrderByDescending(product => product.Sku),
+                ("name", "asc") => query.OrderBy(product => product.Name),
+                ("name", "desc") => query.OrderByDescending(product => product.Name),
+                _ => query.OrderBy(product => product.Sku)
+            };
+
+        var items = await orderedQuery
             .ThenBy(product => product.Id)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)

@@ -262,6 +262,148 @@ public sealed class CatalogEndpointTests
             createProductOperation.GetProperty("summary").GetString());
     }
 
+    [Theory]
+    [InlineData("asc", "Alpha")]
+    [InlineData("desc", "Gamma")]
+    public async Task ListProducts_SortsByName(
+        string direction,
+        string expectedFirstName)
+    {
+        using var factory = new ForgeStockApiFactory();
+        using var client = factory.CreateClient();
+
+        await client.PostAsJsonAsync(
+            "/api/products",
+            new { sku = "SKU-B", name = "Beta" });
+
+        await client.PostAsJsonAsync(
+            "/api/products",
+            new { sku = "SKU-C", name = "Gamma" });
+
+        await client.PostAsJsonAsync(
+            "/api/products",
+            new { sku = "SKU-A", name = "Alpha" });
+
+        var response = await client.GetAsync(
+            $"/api/products?sortBy=name&sortDirection={direction}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        using var document = JsonDocument.Parse(
+            await response.Content.ReadAsStringAsync());
+
+        var items = document.RootElement
+            .GetProperty("items")
+            .EnumerateArray()
+            .ToArray();
+
+        Assert.Equal(3, items.Length);
+        Assert.Equal(
+            expectedFirstName,
+            items[0].GetProperty("name").GetString());
+    }
+
+    [Fact]
+    public async Task ListWarehouses_SortsByCodeAscending()
+    {
+        using var factory = new ForgeStockApiFactory();
+        using var client = factory.CreateClient();
+
+        await client.PostAsJsonAsync(
+            "/api/warehouses",
+            new { code = "WH-C", name = "Third" });
+
+        await client.PostAsJsonAsync(
+            "/api/warehouses",
+            new { code = "WH-A", name = "First" });
+
+        await client.PostAsJsonAsync(
+            "/api/warehouses",
+            new { code = "WH-B", name = "Second" });
+
+        var response = await client.GetAsync(
+            "/api/warehouses?sortBy=code&sortDirection=asc");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        using var document = JsonDocument.Parse(
+            await response.Content.ReadAsStringAsync());
+
+        var items = document.RootElement
+            .GetProperty("items")
+            .EnumerateArray()
+            .ToArray();
+
+        Assert.Equal(3, items.Length);
+        Assert.Equal("WH-A", items[0].GetProperty("code").GetString());
+        Assert.Equal("WH-B", items[1].GetProperty("code").GetString());
+        Assert.Equal("WH-C", items[2].GetProperty("code").GetString());
+    }
+
+    [Theory]
+    [InlineData("/api/products?sortBy=price", "sortBy")]
+    [InlineData("/api/warehouses?sortBy=price", "sortBy")]
+    [InlineData("/api/products?sortDirection=random", "sortDirection")]
+    [InlineData("/api/warehouses?sortDirection=random", "sortDirection")]
+    public async Task ListCatalog_WithInvalidSorting_ReturnsValidationProblem(
+        string requestUri,
+        string expectedErrorKey)
+    {
+        using var factory = new ForgeStockApiFactory();
+        using var client = factory.CreateClient();
+
+        var response = await client.GetAsync(requestUri);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(
+            "application/problem+json",
+            response.Content.Headers.ContentType?.MediaType);
+
+        using var document = JsonDocument.Parse(
+            await response.Content.ReadAsStringAsync());
+
+        var root = document.RootElement;
+
+        Assert.Equal(400, root.GetProperty("status").GetInt32());
+        Assert.True(root.GetProperty("errors")
+            .TryGetProperty(expectedErrorKey, out _));
+    }
+
+    [Fact]
+    public async Task ListProducts_SortsBeforeApplyingPagination()
+    {
+        using var factory = new ForgeStockApiFactory();
+        using var client = factory.CreateClient();
+
+        await client.PostAsJsonAsync(
+            "/api/products",
+            new { sku = "SKU-C", name = "Charlie" });
+
+        await client.PostAsJsonAsync(
+            "/api/products",
+            new { sku = "SKU-A", name = "Alpha" });
+
+        await client.PostAsJsonAsync(
+            "/api/products",
+            new { sku = "SKU-B", name = "Bravo" });
+
+        var response = await client.GetAsync(
+            "/api/products?sortBy=name&sortDirection=asc&page=2&pageSize=1");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        using var document = JsonDocument.Parse(
+            await response.Content.ReadAsStringAsync());
+
+        var root = document.RootElement;
+        var items = root.GetProperty("items").EnumerateArray().ToArray();
+
+        Assert.Single(items);
+        Assert.Equal("Bravo", items[0].GetProperty("name").GetString());
+        Assert.Equal(2, root.GetProperty("page").GetInt32());
+        Assert.Equal(3, root.GetProperty("totalCount").GetInt32());
+    }
+
     private static async Task AssertProblemDetailsAsync(
         HttpResponseMessage response,
         HttpStatusCode expectedStatusCode,
@@ -397,6 +539,8 @@ public sealed class ForgeStockApiFactory : WebApplicationFactory<Program>
             bool? isActive,
             int page,
             int pageSize,
+            string sortBy,
+            string sortDirection,
             CancellationToken cancellationToken)
         {
             IEnumerable<Product> query = _products;
@@ -416,18 +560,24 @@ public sealed class ForgeStockApiFactory : WebApplicationFactory<Program>
                     product.IsActive == isActive.Value);
             }
 
-            var ordered = query
-                .OrderBy(product => product.Sku)
+            IOrderedEnumerable<Product> ordered = (sortBy, sortDirection) switch
+            {
+                ("sku", "asc") => query.OrderBy(product => product.Sku),
+                ("sku", "desc") => query.OrderByDescending(product => product.Sku),
+                ("name", "asc") => query.OrderBy(product => product.Name),
+                ("name", "desc") => query.OrderByDescending(product => product.Name),
+                _ => query.OrderBy(product => product.Sku)
+            };
+
+            var items = ordered
                 .ThenBy(product => product.Id)
                 .ToArray();
 
-            var result = new PagedResult<Product>(
-                ordered.Skip((page - 1) * pageSize).Take(pageSize).ToArray(),
+            return Task.FromResult(new PagedResult<Product>(
+                items.Skip((page - 1) * pageSize).Take(pageSize).ToArray(),
                 page,
                 pageSize,
-                ordered.Length);
-
-            return Task.FromResult(result);
+                items.Length));
         }
 
         public Task AddAsync(
@@ -461,6 +611,8 @@ public sealed class ForgeStockApiFactory : WebApplicationFactory<Program>
             bool? isActive,
             int page,
             int pageSize,
+            string sortBy,
+            string sortDirection,
             CancellationToken cancellationToken)
         {
             IEnumerable<Warehouse> query = _warehouses;
@@ -480,18 +632,24 @@ public sealed class ForgeStockApiFactory : WebApplicationFactory<Program>
                     warehouse.IsActive == isActive.Value);
             }
 
-            var ordered = query
-                .OrderBy(warehouse => warehouse.Code)
+            IOrderedEnumerable<Warehouse> ordered = (sortBy, sortDirection) switch
+            {
+                ("code", "asc") => query.OrderBy(warehouse => warehouse.Code),
+                ("code", "desc") => query.OrderByDescending(warehouse => warehouse.Code),
+                ("name", "asc") => query.OrderBy(warehouse => warehouse.Name),
+                ("name", "desc") => query.OrderByDescending(warehouse => warehouse.Name),
+                _ => query.OrderBy(warehouse => warehouse.Code)
+            };
+
+            var items = ordered
                 .ThenBy(warehouse => warehouse.Id)
                 .ToArray();
 
-            var result = new PagedResult<Warehouse>(
-                ordered.Skip((page - 1) * pageSize).Take(pageSize).ToArray(),
+            return Task.FromResult(new PagedResult<Warehouse>(
+                items.Skip((page - 1) * pageSize).Take(pageSize).ToArray(),
                 page,
                 pageSize,
-                ordered.Length);
-
-            return Task.FromResult(result);
+                items.Length));
         }
 
         public Task AddAsync(
