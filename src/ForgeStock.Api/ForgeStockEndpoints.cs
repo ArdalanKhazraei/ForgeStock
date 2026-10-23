@@ -23,7 +23,8 @@ public static class ForgeStockEndpoints
     private static IEndpointRouteBuilder MapProductEndpoints(
         this IEndpointRouteBuilder endpoints)
     {
-        var group = endpoints.MapGroup("/api/products");
+        var group = endpoints.MapGroup("/api/products")
+            .WithTags("Products");
 
         group.MapPost("/", async (
             CreateProductRequest request,
@@ -50,7 +51,13 @@ public static class ForgeStockEndpoints
                     statusCode: StatusCodes.Status500InternalServerError)
             };
         })
-        .WithName("CreateProduct");
+        .WithName("CreateProduct")
+        .WithSummary("Create a product")
+        .WithDescription("Creates a product using a unique SKU.")
+        .Produces<ProductResponse>(StatusCodes.Status201Created)
+        .ProducesValidationProblem(StatusCodes.Status400BadRequest)
+        .Produces(StatusCodes.Status409Conflict)
+        .ProducesProblem(StatusCodes.Status500InternalServerError);
 
         group.MapGet("/", async (
             ProductService service,
@@ -60,7 +67,11 @@ public static class ForgeStockEndpoints
 
             return Results.Ok(products.Select(ProductResponse.From));
         })
-        .WithName("ListProducts");
+        .WithName("ListProducts")
+        .WithSummary("List products")
+        .WithDescription("Returns the products currently registered.")
+        .Produces<IEnumerable<ProductResponse>>(StatusCodes.Status200OK)
+        .ProducesProblem(StatusCodes.Status500InternalServerError);
 
         group.MapGet("/{id:guid}", async (
             Guid id,
@@ -79,7 +90,12 @@ public static class ForgeStockEndpoints
                     statusCode: StatusCodes.Status500InternalServerError)
             };
         })
-        .WithName("GetProduct");
+        .WithName("GetProduct")
+        .WithSummary("Get a product")
+        .WithDescription("Returns a product by its identifier.")
+        .Produces<ProductResponse>(StatusCodes.Status200OK)
+        .Produces(StatusCodes.Status404NotFound)
+        .ProducesProblem(StatusCodes.Status500InternalServerError);
 
         group.MapPut("/{id:guid}", async (
             Guid id,
@@ -107,7 +123,13 @@ public static class ForgeStockEndpoints
                     statusCode: StatusCodes.Status500InternalServerError)
             };
         })
-        .WithName("RenameProduct");
+        .WithName("RenameProduct")
+        .WithSummary("Rename a product")
+        .WithDescription("Changes the name of an existing product.")
+        .Produces<ProductResponse>(StatusCodes.Status200OK)
+        .ProducesValidationProblem(StatusCodes.Status400BadRequest)
+        .Produces(StatusCodes.Status404NotFound)
+        .ProducesProblem(StatusCodes.Status500InternalServerError);
 
         group.MapPatch("/{id:guid}/active", async (
             Guid id,
@@ -128,7 +150,12 @@ public static class ForgeStockEndpoints
                     statusCode: StatusCodes.Status500InternalServerError)
             };
         })
-        .WithName("SetProductActive");
+        .WithName("SetProductActive")
+        .WithSummary("Set product active status")
+        .WithDescription("Activates or deactivates an existing product.")
+        .Produces<ProductResponse>(StatusCodes.Status200OK)
+        .Produces(StatusCodes.Status404NotFound)
+        .ProducesProblem(StatusCodes.Status500InternalServerError);
 
         return endpoints;
     }
@@ -136,7 +163,8 @@ public static class ForgeStockEndpoints
     private static IEndpointRouteBuilder MapWarehouseEndpoints(
         this IEndpointRouteBuilder endpoints)
     {
-        var group = endpoints.MapGroup("/api/warehouses");
+        var group = endpoints.MapGroup("/api/warehouses")
+            .WithTags("Warehouses");
 
         group.MapPost("/", async (
             CreateWarehouseRequest request,
@@ -163,7 +191,13 @@ public static class ForgeStockEndpoints
                     statusCode: StatusCodes.Status500InternalServerError)
             };
         })
-        .WithName("CreateWarehouse");
+        .WithName("CreateWarehouse")
+        .WithSummary("Create a warehouse")
+        .WithDescription("Creates a warehouse using a unique warehouse code.")
+        .Produces<WarehouseResponse>(StatusCodes.Status201Created)
+        .ProducesValidationProblem(StatusCodes.Status400BadRequest)
+        .Produces(StatusCodes.Status409Conflict)
+        .ProducesProblem(StatusCodes.Status500InternalServerError);
 
         group.MapGet("/", async (
             WarehouseService service,
@@ -173,7 +207,11 @@ public static class ForgeStockEndpoints
 
             return Results.Ok(warehouses.Select(WarehouseResponse.From));
         })
-        .WithName("ListWarehouses");
+        .WithName("ListWarehouses")
+        .WithSummary("List warehouses")
+        .WithDescription("Returns the warehouses currently registered.")
+        .Produces<IEnumerable<WarehouseResponse>>(StatusCodes.Status200OK)
+        .ProducesProblem(StatusCodes.Status500InternalServerError);
 
         group.MapGet("/{id:guid}", async (
             Guid id,
@@ -192,7 +230,12 @@ public static class ForgeStockEndpoints
                     statusCode: StatusCodes.Status500InternalServerError)
             };
         })
-        .WithName("GetWarehouse");
+        .WithName("GetWarehouse")
+        .WithSummary("Get a warehouse")
+        .WithDescription("Returns a warehouse by its identifier.")
+        .Produces<WarehouseResponse>(StatusCodes.Status200OK)
+        .Produces(StatusCodes.Status404NotFound)
+        .ProducesProblem(StatusCodes.Status500InternalServerError);
 
         group.MapPut("/{id:guid}", async (
             Guid id,
@@ -220,7 +263,13 @@ public static class ForgeStockEndpoints
                     statusCode: StatusCodes.Status500InternalServerError)
             };
         })
-        .WithName("RenameWarehouse");
+        .WithName("RenameWarehouse")
+        .WithSummary("Rename a warehouse")
+        .WithDescription("Changes the name of an existing warehouse.")
+        .Produces<WarehouseResponse>(StatusCodes.Status200OK)
+        .ProducesValidationProblem(StatusCodes.Status400BadRequest)
+        .Produces(StatusCodes.Status404NotFound)
+        .ProducesProblem(StatusCodes.Status500InternalServerError);
 
         group.MapPatch("/{id:guid}/active", async (
             Guid id,
@@ -241,7 +290,12 @@ public static class ForgeStockEndpoints
                     statusCode: StatusCodes.Status500InternalServerError)
             };
         })
-        .WithName("SetWarehouseActive");
+        .WithName("SetWarehouseActive")
+        .WithSummary("Set warehouse active status")
+        .WithDescription("Activates or deactivates an existing warehouse.")
+        .Produces<WarehouseResponse>(StatusCodes.Status200OK)
+        .Produces(StatusCodes.Status404NotFound)
+        .ProducesProblem(StatusCodes.Status500InternalServerError);
 
         return endpoints;
     }

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Net;
 using System.Net.Http.Json;
 using ForgeStock.Application.Products;
@@ -162,6 +163,60 @@ public sealed class CatalogEndpointTests
 
         Assert.Equal(HttpStatusCode.Created, first.StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
+    }
+
+    [Fact]
+    public async Task OpenApiDocument_ListsProductAndWarehouseOperations()
+    {
+        using var factory = new ForgeStockApiFactory();
+        using var client = factory.CreateClient();
+
+        var response = await client.GetAsync("/openapi/v1.json");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(
+            "application/json",
+            response.Content.Headers.ContentType?.MediaType);
+
+        using var document = JsonDocument.Parse(
+            await response.Content.ReadAsStringAsync());
+
+        var root = document.RootElement;
+
+        Assert.True(root.TryGetProperty("paths", out var paths));
+
+        var pathEntries = paths.EnumerateObject().ToArray();
+
+        Assert.Contains(
+            pathEntries,
+            path => path.Name.StartsWith(
+                "/api/products",
+                StringComparison.Ordinal));
+
+        Assert.Contains(
+            pathEntries,
+            path => path.Name.StartsWith(
+                "/api/warehouses",
+                StringComparison.Ordinal));
+
+        var createProductPath = Assert.Single(
+            pathEntries,
+            path =>
+                path.Name.StartsWith(
+                    "/api/products",
+                    StringComparison.Ordinal)
+                && path.Value.TryGetProperty("post", out _));
+
+        var createProductOperation =
+            createProductPath.Value.GetProperty("post");
+
+        Assert.Equal(
+            "CreateProduct",
+            createProductOperation.GetProperty("operationId").GetString());
+
+        Assert.Equal(
+            "Create a product",
+            createProductOperation.GetProperty("summary").GetString());
     }
 }
 
