@@ -62,7 +62,11 @@ public sealed class CatalogEndpointTests
             new { sku = "SKU-100", name = "Second" });
 
         Assert.Equal(HttpStatusCode.Created, first.StatusCode);
-        Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
+
+        await AssertProblemDetailsAsync(
+            second,
+            HttpStatusCode.Conflict,
+            "Conflict");
     }
 
     [Fact]
@@ -76,6 +80,19 @@ public sealed class CatalogEndpointTests
             new { sku = "", name = "Steel bolt" });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+        Assert.Equal(
+            "application/problem+json",
+            response.Content.Headers.ContentType?.MediaType);
+
+        using var document = JsonDocument.Parse(
+            await response.Content.ReadAsStringAsync());
+
+        var root = document.RootElement;
+
+        Assert.Equal(400, root.GetProperty("status").GetInt32());
+        Assert.True(root.TryGetProperty("errors", out var errors));
+        Assert.Equal(JsonValueKind.Object, errors.ValueKind);
     }
 
     [Fact]
@@ -87,7 +104,10 @@ public sealed class CatalogEndpointTests
         var response = await client.GetAsync(
             $"/api/products/{Guid.NewGuid()}");
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        await AssertProblemDetailsAsync(
+            response,
+            HttpStatusCode.NotFound,
+            "Resource not found");
     }
 
     [Fact]
@@ -162,7 +182,11 @@ public sealed class CatalogEndpointTests
             new { code = "WH-01", name = "Secondary" });
 
         Assert.Equal(HttpStatusCode.Created, first.StatusCode);
-        Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
+
+        await AssertProblemDetailsAsync(
+            second,
+            HttpStatusCode.Conflict,
+            "Conflict");
     }
 
     [Fact]
@@ -217,6 +241,34 @@ public sealed class CatalogEndpointTests
         Assert.Equal(
             "Create a product",
             createProductOperation.GetProperty("summary").GetString());
+    }
+
+    private static async Task AssertProblemDetailsAsync(
+        HttpResponseMessage response,
+        HttpStatusCode expectedStatusCode,
+        string expectedTitle)
+    {
+        Assert.Equal(expectedStatusCode, response.StatusCode);
+
+        Assert.Equal(
+            "application/problem+json",
+            response.Content.Headers.ContentType?.MediaType);
+
+        using var document = JsonDocument.Parse(
+            await response.Content.ReadAsStringAsync());
+
+        var root = document.RootElement;
+
+        Assert.Equal(
+            (int)expectedStatusCode,
+            root.GetProperty("status").GetInt32());
+
+        Assert.Equal(
+            expectedTitle,
+            root.GetProperty("title").GetString());
+
+        Assert.False(string.IsNullOrWhiteSpace(
+            root.GetProperty("detail").GetString()));
     }
 }
 

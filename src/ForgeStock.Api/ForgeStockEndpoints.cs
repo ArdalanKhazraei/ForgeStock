@@ -45,8 +45,10 @@ public static class ForgeStockEndpoints
                     {
                         ["product"] = [result.Error ?? "Invalid product."]
                     }),
-                UseCaseStatus.Conflict => Results.Conflict(
-                    new { error = result.Error }),
+                UseCaseStatus.Conflict => Results.Problem(
+                    statusCode: StatusCodes.Status409Conflict,
+                    title: "Conflict",
+                    detail: result.Error),
                 _ => Results.Problem(
                     statusCode: StatusCodes.Status500InternalServerError)
             };
@@ -85,7 +87,10 @@ public static class ForgeStockEndpoints
                 UseCaseStatus.Success =>
                     Results.Ok(ProductResponse.From(result.Value!)),
                 UseCaseStatus.NotFound =>
-                    Results.NotFound(new { error = result.Error }),
+                    Results.Problem(
+                        statusCode: StatusCodes.Status404NotFound,
+                        title: "Resource not found",
+                        detail: result.Error),
                 _ => Results.Problem(
                     statusCode: StatusCodes.Status500InternalServerError)
             };
@@ -113,7 +118,10 @@ public static class ForgeStockEndpoints
                 UseCaseStatus.Success =>
                     Results.Ok(ProductResponse.From(result.Value!)),
                 UseCaseStatus.NotFound =>
-                    Results.NotFound(new { error = result.Error }),
+                    Results.Problem(
+                        statusCode: StatusCodes.Status404NotFound,
+                        title: "Resource not found",
+                        detail: result.Error),
                 UseCaseStatus.Invalid => Results.ValidationProblem(
                     new Dictionary<string, string[]>
                     {
@@ -145,7 +153,10 @@ public static class ForgeStockEndpoints
                 UseCaseStatus.Success =>
                     Results.Ok(ProductResponse.From(result.Value!)),
                 UseCaseStatus.NotFound =>
-                    Results.NotFound(new { error = result.Error }),
+                    Results.Problem(
+                        statusCode: StatusCodes.Status404NotFound,
+                        title: "Resource not found",
+                        detail: result.Error),
                 _ => Results.Problem(
                     statusCode: StatusCodes.Status500InternalServerError)
             };
@@ -185,8 +196,10 @@ public static class ForgeStockEndpoints
                     {
                         ["warehouse"] = [result.Error ?? "Invalid warehouse."]
                     }),
-                UseCaseStatus.Conflict => Results.Conflict(
-                    new { error = result.Error }),
+                UseCaseStatus.Conflict => Results.Problem(
+                    statusCode: StatusCodes.Status409Conflict,
+                    title: "Conflict",
+                    detail: result.Error),
                 _ => Results.Problem(
                     statusCode: StatusCodes.Status500InternalServerError)
             };
@@ -225,7 +238,10 @@ public static class ForgeStockEndpoints
                 UseCaseStatus.Success =>
                     Results.Ok(WarehouseResponse.From(result.Value!)),
                 UseCaseStatus.NotFound =>
-                    Results.NotFound(new { error = result.Error }),
+                    Results.Problem(
+                        statusCode: StatusCodes.Status404NotFound,
+                        title: "Resource not found",
+                        detail: result.Error),
                 _ => Results.Problem(
                     statusCode: StatusCodes.Status500InternalServerError)
             };
@@ -253,7 +269,10 @@ public static class ForgeStockEndpoints
                 UseCaseStatus.Success =>
                     Results.Ok(WarehouseResponse.From(result.Value!)),
                 UseCaseStatus.NotFound =>
-                    Results.NotFound(new { error = result.Error }),
+                    Results.Problem(
+                        statusCode: StatusCodes.Status404NotFound,
+                        title: "Resource not found",
+                        detail: result.Error),
                 UseCaseStatus.Invalid => Results.ValidationProblem(
                     new Dictionary<string, string[]>
                     {
@@ -285,7 +304,10 @@ public static class ForgeStockEndpoints
                 UseCaseStatus.Success =>
                     Results.Ok(WarehouseResponse.From(result.Value!)),
                 UseCaseStatus.NotFound =>
-                    Results.NotFound(new { error = result.Error }),
+                    Results.Problem(
+                        statusCode: StatusCodes.Status404NotFound,
+                        title: "Resource not found",
+                        detail: result.Error),
                 _ => Results.Problem(
                     statusCode: StatusCodes.Status500InternalServerError)
             };
