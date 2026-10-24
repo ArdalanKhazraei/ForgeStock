@@ -43,5 +43,10 @@ public sealed class StockOperationIdempotencyConfiguration
             .WithMany()
             .HasForeignKey(item => item.WarehouseId)
             .OnDelete(DeleteBehavior.Restrict);
+        
+        builder.HasOne<Warehouse>()
+            .WithMany()
+            .HasForeignKey(item => item.RelatedWarehouseId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

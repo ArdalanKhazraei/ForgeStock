@@ -45,4 +45,8 @@ public interface IInventoryOperationSession
         CancellationToken cancellationToken);
 
     void AddOperationKey(InventoryOperationKey key);
+
+    Task<IReadOnlyList<StockMovement>> GetTransferMovementsAsync(
+        Guid operationId,
+        CancellationToken cancellationToken);
 }

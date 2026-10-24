@@ -5,7 +5,7 @@ namespace ForgeStock.Domain.Entities;
 
 public sealed class Warehouse
 {
-    public const int MaxCodeLength = 32;
+    public const int MaxCodeLength = 46;
     public const int MaxNameLength = 200;
 
     public Guid Id { get; private set; }

@@ -5,7 +5,8 @@ public sealed record TransferStockInput(
     Guid SourceWarehouseId,
     Guid DestinationWarehouseId,
     decimal Quantity,
-    string Reference);
+    string Reference,
+    Guid? OperationId = null);
 
 public sealed record StockTransferOutput(
     Guid OperationId,

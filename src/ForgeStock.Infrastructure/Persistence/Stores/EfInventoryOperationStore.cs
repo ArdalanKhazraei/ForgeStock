@@ -128,7 +128,8 @@ public sealed class EfInventoryOperationStore(
                     record.WarehouseId,
                     record.Type,
                     record.QuantityDelta,
-                    record.Reference);
+                    record.Reference,
+                    record.RelatedWarehouseId);
         }
 
         public Task<StockMovement?> GetMovementByOperationIdAsync(
@@ -149,9 +150,24 @@ public sealed class EfInventoryOperationStore(
                     key.OperationId,
                     key.ProductId,
                     key.WarehouseId,
+                    key.RelatedWarehouseId,
                     key.Type,
                     key.QuantityDelta,
                     key.Reference));
+
+        public async Task<IReadOnlyList<StockMovement>>
+            GetTransferMovementsAsync(
+                Guid operationId,
+                CancellationToken cancellationToken)
+        {
+            return await db.StockMovements
+                .AsNoTracking()
+                .Where(movement =>
+                    movement.OperationId == operationId
+                    && (movement.Type == StockMovementType.TransferIn
+                        || movement.Type == StockMovementType.TransferOut))
+                .ToListAsync(cancellationToken);
+        }
     }
 
     private static bool IsInventoryBalanceUniqueViolation(

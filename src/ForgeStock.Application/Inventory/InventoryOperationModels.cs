@@ -30,7 +30,8 @@ public sealed record InventoryOperationKey(
     Guid WarehouseId,
     StockMovementType Type,
     decimal QuantityDelta,
-    string Reference);
+    string Reference,
+    Guid? RelatedWarehouseId = null);
 
 public sealed record InventoryBalanceOutput(
     Guid ProductId,

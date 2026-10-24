@@ -10,6 +10,8 @@ public sealed class StockOperationIdempotencyRecord
 
     public Guid WarehouseId { get; private set; }
 
+    public Guid? RelatedWarehouseId { get; private set; }
+
     public StockMovementType Type { get; private set; }
 
     public decimal QuantityDelta { get; private set; }
@@ -26,6 +28,7 @@ public sealed class StockOperationIdempotencyRecord
         Guid operationId,
         Guid productId,
         Guid warehouseId,
+        Guid? relatedWarehouseId,
         StockMovementType type,
         decimal quantityDelta,
         string reference)
@@ -33,6 +36,7 @@ public sealed class StockOperationIdempotencyRecord
         OperationId = operationId;
         ProductId = productId;
         WarehouseId = warehouseId;
+        RelatedWarehouseId = relatedWarehouseId;
         Type = type;
         QuantityDelta = quantityDelta;
         Reference = reference;

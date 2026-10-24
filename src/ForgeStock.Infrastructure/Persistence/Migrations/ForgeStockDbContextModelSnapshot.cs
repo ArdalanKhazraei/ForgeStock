@@ -207,8 +207,8 @@ namespace ForgeStock.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Code")
                         .IsRequired()
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)");
+                        .HasMaxLength(46)
+                        .HasColumnType("character varying(46)");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
@@ -247,6 +247,9 @@ namespace ForgeStock.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<Guid?>("RelatedWarehouseId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("Type")
                         .HasColumnType("integer");
 
@@ -257,6 +260,8 @@ namespace ForgeStock.Infrastructure.Persistence.Migrations
                         .HasName("pk_stock_operation_idempotency");
 
                     b.HasIndex("ProductId");
+
+                    b.HasIndex("RelatedWarehouseId");
 
                     b.HasIndex("WarehouseId");
 
@@ -320,6 +325,11 @@ namespace ForgeStock.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ProductId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("ForgeStock.Domain.Entities.Warehouse", null)
+                        .WithMany()
+                        .HasForeignKey("RelatedWarehouseId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("ForgeStock.Domain.Entities.Warehouse", null)
                         .WithMany()

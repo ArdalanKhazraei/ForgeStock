@@ -346,5 +346,12 @@ public sealed class StockTransferServiceTests
         {
             // No-op: this fake does not persist idempotency keys.
         }
+
+        public Task<IReadOnlyList<StockMovement>> GetTransferMovementsAsync(
+        Guid operationId,
+        CancellationToken cancellationToken)
+        {
+            return Task.FromResult<IReadOnlyList<StockMovement>>([]);
+        }
     }
 }
