@@ -1,4 +1,5 @@
 using ForgeStock.Application.Inventory;
+using ForgeStock.Infrastructure.Persistence.Entities;
 using ForgeStock.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -28,6 +29,7 @@ public sealed class EfInventoryOperationStore(
         catch (DbUpdateConcurrencyException exception)
         {
             await transaction.RollbackAsync(CancellationToken.None);
+            db.ChangeTracker.Clear();
 
             throw new InventoryConcurrencyException(
                 "The inventory balance was changed by another operation. "
@@ -38,10 +40,20 @@ public sealed class EfInventoryOperationStore(
             when (IsInventoryBalanceUniqueViolation(exception))
         {
             await transaction.RollbackAsync(CancellationToken.None);
+            db.ChangeTracker.Clear();
 
             throw new InventoryConcurrencyException(
                 "The inventory balance was created by another operation. "
                 + "Reload the inventory and try again.",
+                exception);
+        }catch (DbUpdateException exception)
+            when (IsIdempotencyKeyViolation(exception))
+        {
+            await transaction.RollbackAsync(CancellationToken.None);
+            db.ChangeTracker.Clear();
+
+            throw new InventoryIdempotencyException(
+                "This operation ID has already been claimed by another request.",
                 exception);
         }
         catch
@@ -97,6 +109,49 @@ public sealed class EfInventoryOperationStore(
 
         public void AddReservation(StockReservation reservation) =>
             db.StockReservations.Add(reservation);
+
+        public async Task<InventoryOperationKey?> GetOperationKeyAsync(
+            Guid operationId,
+            CancellationToken cancellationToken)
+        {
+            var record = await db.StockOperationIdempotencyRecords
+                .AsNoTracking()
+                .SingleOrDefaultAsync(
+                    item => item.OperationId == operationId,
+                    cancellationToken);
+
+            return record is null
+                ? null
+                : new InventoryOperationKey(
+                    record.OperationId,
+                    record.ProductId,
+                    record.WarehouseId,
+                    record.Type,
+                    record.QuantityDelta,
+                    record.Reference);
+        }
+
+        public Task<StockMovement?> GetMovementByOperationIdAsync(
+            Guid operationId,
+            CancellationToken cancellationToken) =>
+            db.StockMovements
+                .AsNoTracking()
+                .SingleOrDefaultAsync(
+                    movement =>
+                        movement.OperationId == operationId
+                        && movement.Type != StockMovementType.TransferIn
+                        && movement.Type != StockMovementType.TransferOut,
+                    cancellationToken);
+
+        public void AddOperationKey(InventoryOperationKey key) =>
+            db.StockOperationIdempotencyRecords.Add(
+                new StockOperationIdempotencyRecord(
+                    key.OperationId,
+                    key.ProductId,
+                    key.WarehouseId,
+                    key.Type,
+                    key.QuantityDelta,
+                    key.Reference));
     }
 
     private static bool IsInventoryBalanceUniqueViolation(
@@ -108,4 +163,12 @@ public sealed class EfInventoryOperationStore(
             ConstraintName: "ux_inventory_balances_product_warehouse"
         };
     }
+
+    private static bool IsIdempotencyKeyViolation(
+        DbUpdateException exception) =>
+        exception.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+            ConstraintName: "pk_stock_operation_idempotency"
+        };
 }

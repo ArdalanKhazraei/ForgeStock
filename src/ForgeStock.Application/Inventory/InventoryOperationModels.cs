@@ -7,17 +7,28 @@ public sealed record ReceiveStockInput(
     Guid ProductId,
     Guid WarehouseId,
     decimal Quantity,
-    string Reference);
+    string Reference,
+    Guid? OperationId = null);
 
 public sealed record ShipStockInput(
     Guid ProductId,
     Guid WarehouseId,
     decimal Quantity,
-    string Reference);
+    string Reference,
+    Guid? OperationId = null);
 
 public sealed record AdjustStockInput(
     Guid ProductId,
     Guid WarehouseId,
+    decimal QuantityDelta,
+    string Reference,
+    Guid? OperationId = null);
+
+public sealed record InventoryOperationKey(
+    Guid OperationId,
+    Guid ProductId,
+    Guid WarehouseId,
+    StockMovementType Type,
     decimal QuantityDelta,
     string Reference);
 

@@ -35,4 +35,14 @@ public interface IInventoryOperationSession
     CancellationToken cancellationToken);
 
     void AddReservation(StockReservation reservation);
+
+    Task<InventoryOperationKey?> GetOperationKeyAsync(
+        Guid operationId,
+        CancellationToken cancellationToken);
+
+    Task<StockMovement?> GetMovementByOperationIdAsync(
+        Guid operationId,
+        CancellationToken cancellationToken);
+
+    void AddOperationKey(InventoryOperationKey key);
 }

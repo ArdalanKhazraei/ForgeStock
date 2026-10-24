@@ -327,5 +327,24 @@ public sealed class StockTransferServiceTests
 
         public Task SaveChangesAsync(CancellationToken cancellationToken) =>
             Task.CompletedTask;
+
+        public Task<InventoryOperationKey?> GetOperationKeyAsync(
+            Guid operationId,
+            CancellationToken cancellationToken)
+        {
+            return Task.FromResult<InventoryOperationKey?>(null);
+        }
+
+        public Task<StockMovement?> GetMovementByOperationIdAsync(
+            Guid operationId,
+            CancellationToken cancellationToken)
+        {
+            return Task.FromResult<StockMovement?>(null);
+        }
+
+        public void AddOperationKey(InventoryOperationKey key)
+        {
+            // No-op: this fake does not persist idempotency keys.
+        }
     }
 }

@@ -16,6 +16,7 @@ public sealed class InventoryOperationService(
             input.Quantity,
             input.Reference,
             StockMovementType.Receipt,
+            input.OperationId,
             cancellationToken);
 
     public Task<UseCaseResult<InventoryOperationOutput>> ShipAsync(
@@ -27,6 +28,7 @@ public sealed class InventoryOperationService(
             -input.Quantity,
             input.Reference,
             StockMovementType.Shipment,
+            input.OperationId,
             cancellationToken);
 
     public Task<UseCaseResult<InventoryOperationOutput>> AdjustAsync(
@@ -38,6 +40,7 @@ public sealed class InventoryOperationService(
             input.QuantityDelta,
             input.Reference,
             StockMovementType.Adjustment,
+            input.OperationId,
             cancellationToken);
 
     private async Task<UseCaseResult<InventoryOperationOutput>> ExecuteAsync(
@@ -46,13 +49,44 @@ public sealed class InventoryOperationService(
         decimal quantityDelta,
         string reference,
         StockMovementType movementType,
+        Guid? requestedOperationId,
         CancellationToken cancellationToken)
     {
+        if (requestedOperationId == Guid.Empty)
+        {
+            return UseCaseResult<InventoryOperationOutput>.Invalid(
+                "Operation ID cannot be empty.");
+        }
+
+        var operationId = requestedOperationId ?? Guid.NewGuid();
+        var normalizedReference = reference?.Trim() ?? string.Empty;
+
         try
         {
-            var result = await store.ExecuteInTransactionAsync(
+            return await store.ExecuteInTransactionAsync(
                 async (session, token) =>
                 {
+                    if (requestedOperationId.HasValue)
+                    {
+                        var existingKey =
+                            await session.GetOperationKeyAsync(
+                                operationId,
+                                token);
+
+                        if (existingKey is not null)
+                        {
+                            return await ResolveExistingAsync(
+                                session,
+                                existingKey,
+                                productId,
+                                warehouseId,
+                                quantityDelta,
+                                normalizedReference,
+                                movementType,
+                                token);
+                        }
+                    }
+
                     var product = await session.GetProductAsync(
                         productId, token);
 
@@ -94,6 +128,23 @@ public sealed class InventoryOperationService(
                         session.AddBalance(balance);
                     }
 
+                    // Claim the key inside this transaction. Saving it before
+                    // mutating stock lets PostgreSQL arbitrate concurrent claims.
+                    // Any later domain failure rolls back the entire transaction.
+                    if (requestedOperationId.HasValue)
+                    {
+                        session.AddOperationKey(
+                            new InventoryOperationKey(
+                                operationId,
+                                productId,
+                                warehouseId,
+                                movementType,
+                                quantityDelta,
+                                normalizedReference));
+
+                        await session.SaveChangesAsync(token);
+                    }
+
                     if (movementType == StockMovementType.Receipt)
                     {
                         balance.ReceiveStock(quantityDelta);
@@ -120,18 +171,15 @@ public sealed class InventoryOperationService(
                         }
                     }
 
-                    var operationId = Guid.NewGuid();
-
                     var movement = new StockMovement(
                         productId,
                         warehouseId,
                         movementType,
                         quantityDelta,
-                        reference,
+                        normalizedReference,
                         operationId);
 
                     session.AddMovement(movement);
-
                     await session.SaveChangesAsync(token);
 
                     return UseCaseResult<InventoryOperationOutput>.Success(
@@ -139,19 +187,171 @@ public sealed class InventoryOperationService(
                             operationId, movement, balance));
                 },
                 cancellationToken);
+        }
+        catch (InventoryIdempotencyException)
+        {
+            // The competing transaction has claimed this key. Its transaction
+            // must commit or roll back before PostgreSQL reports the key clash.
+            return await ReplayAsync(
+                operationId,
+                productId,
+                warehouseId,
+                quantityDelta,
+                normalizedReference,
+                movementType,
+                cancellationToken);
+        }
+        catch (InventoryConcurrencyException exception)
+        {
+            // A concurrent request with the same key can also encounter the
+            // balance uniqueness/concurrency guard first. Prefer replay when
+            // the matching idempotency record was committed.
+            if (requestedOperationId.HasValue)
+            {
+                var replay = await TryReplayAsync(
+                    operationId,
+                    productId,
+                    warehouseId,
+                    quantityDelta,
+                    normalizedReference,
+                    movementType,
+                    cancellationToken);
 
-            return result;
+                if (replay is not null)
+                {
+                    return replay;
+                }
+            }
+
+            return UseCaseResult<InventoryOperationOutput>.Conflict(
+                exception.Message);
         }
         catch (DomainException exception)
         {
             return UseCaseResult<InventoryOperationOutput>.Invalid(
                 exception.Message);
         }
+    }
 
-        catch (InventoryConcurrencyException exception)
+    private Task<UseCaseResult<InventoryOperationOutput>> ReplayAsync(
+        Guid operationId,
+        Guid productId,
+        Guid warehouseId,
+        decimal quantityDelta,
+        string reference,
+        StockMovementType movementType,
+        CancellationToken cancellationToken) =>
+        store.ExecuteInTransactionAsync(
+            async (session, token) =>
+            {
+                var existingKey = await session.GetOperationKeyAsync(
+                    operationId,
+                    token);
+
+                if (existingKey is null)
+                {
+                    return UseCaseResult<InventoryOperationOutput>.Conflict(
+                        "The operation ID was claimed, but its record "
+                        + "could not be found.");
+                }
+
+                return await ResolveExistingAsync(
+                    session,
+                    existingKey,
+                    productId,
+                    warehouseId,
+                    quantityDelta,
+                    reference,
+                    movementType,
+                    token);
+            },
+            cancellationToken);
+
+    private async Task<UseCaseResult<InventoryOperationOutput>?> TryReplayAsync(
+        Guid operationId,
+        Guid productId,
+        Guid warehouseId,
+        decimal quantityDelta,
+        string reference,
+        StockMovementType movementType,
+        CancellationToken cancellationToken)
+    {
+        return await store.ExecuteInTransactionAsync(
+            async (session, token) =>
+            {
+                var existingKey = await session.GetOperationKeyAsync(
+                    operationId,
+                    token);
+
+                if (existingKey is null)
+                {
+                    return null;
+                }
+
+                return await ResolveExistingAsync(
+                    session,
+                    existingKey,
+                    productId,
+                    warehouseId,
+                    quantityDelta,
+                    reference,
+                    movementType,
+                    token);
+            },
+            cancellationToken);
+    }
+
+    private static async Task<UseCaseResult<InventoryOperationOutput>>
+        ResolveExistingAsync(
+            IInventoryOperationSession session,
+            InventoryOperationKey existingKey,
+            Guid productId,
+            Guid warehouseId,
+            decimal quantityDelta,
+            string reference,
+            StockMovementType movementType,
+            CancellationToken cancellationToken)
+    {
+        var matches =
+            existingKey.ProductId == productId
+            && existingKey.WarehouseId == warehouseId
+            && existingKey.QuantityDelta == quantityDelta
+            && existingKey.Reference == reference
+            && existingKey.Type == movementType;
+
+        if (!matches)
         {
             return UseCaseResult<InventoryOperationOutput>.Conflict(
-                exception.Message);
+                "This operation ID has already been used for a different request.");
         }
+
+        var movement = await session.GetMovementByOperationIdAsync(
+            existingKey.OperationId,
+            cancellationToken);
+
+        if (movement is null)
+        {
+            return UseCaseResult<InventoryOperationOutput>.Conflict(
+                "The operation record exists, but its stock movement "
+                + "could not be found.");
+        }
+
+        var balance = await session.GetBalanceAsync(
+            productId,
+            warehouseId,
+            cancellationToken);
+
+        if (balance is null)
+        {
+            return UseCaseResult<InventoryOperationOutput>.Conflict(
+                "The operation record exists, but its inventory balance "
+                + "could not be found.");
+        }
+
+        return UseCaseResult<InventoryOperationOutput>.Success(
+            InventoryOperationOutput.Create(
+                existingKey.OperationId,
+                movement,
+                balance));
     }
 }

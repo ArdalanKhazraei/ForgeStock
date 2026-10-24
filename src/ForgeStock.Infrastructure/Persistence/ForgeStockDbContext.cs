@@ -1,4 +1,5 @@
 
+using ForgeStock.Infrastructure.Persistence.Entities;
 using ForgeStock.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -30,4 +31,8 @@ public sealed class ForgeStockDbContext(
         modelBuilder.ApplyConfigurationsFromAssembly(
             typeof(ForgeStockDbContext).Assembly);
     }
+
+    public DbSet<StockOperationIdempotencyRecord>
+        StockOperationIdempotencyRecords =>
+            Set<StockOperationIdempotencyRecord>();
 }

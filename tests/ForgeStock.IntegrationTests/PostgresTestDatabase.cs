@@ -61,6 +61,7 @@ internal sealed class PostgresTestDatabase
         // Delete dependent records before their principals.
         await db.StockMovements.ExecuteDeleteAsync();
         await db.StockReservations.ExecuteDeleteAsync();
+        await db.StockOperationIdempotencyRecords.ExecuteDeleteAsync();
         await db.InventoryBalances.ExecuteDeleteAsync();
         await db.Products.ExecuteDeleteAsync();
         await db.Warehouses.ExecuteDeleteAsync();

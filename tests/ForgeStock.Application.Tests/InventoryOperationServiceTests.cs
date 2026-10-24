@@ -244,6 +244,25 @@ public sealed class InventoryOperationServiceTests
 
             public void AddReservation(StockReservation reservation) =>
                 store.Reservations.Add(reservation);
+
+            public Task<InventoryOperationKey?> GetOperationKeyAsync(
+                Guid operationId,
+                CancellationToken cancellationToken)
+            {
+                return Task.FromResult<InventoryOperationKey?>(null);
+            }
+
+            public Task<StockMovement?> GetMovementByOperationIdAsync(
+                Guid operationId,
+                CancellationToken cancellationToken)
+            {
+                return Task.FromResult<StockMovement?>(null);
+            }
+
+            public void AddOperationKey(InventoryOperationKey key)
+            {
+                // No-op: this fake does not persist idempotency keys.
+            }
         }
     }
 }

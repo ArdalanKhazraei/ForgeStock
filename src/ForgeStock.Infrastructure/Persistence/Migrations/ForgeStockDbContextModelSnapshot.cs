@@ -227,6 +227,42 @@ namespace ForgeStock.Infrastructure.Persistence.Migrations
                     b.ToTable("warehouses", "inventory");
                 });
 
+            modelBuilder.Entity("ForgeStock.Infrastructure.Persistence.Entities.StockOperationIdempotencyRecord", b =>
+                {
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("QuantityDelta")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("OperationId")
+                        .HasName("pk_stock_operation_idempotency");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("WarehouseId");
+
+                    b.ToTable("stock_operation_idempotency", "inventory");
+                });
+
             modelBuilder.Entity("ForgeStock.Domain.Entities.InventoryBalance", b =>
                 {
                     b.HasOne("ForgeStock.Domain.Entities.Product", null)
@@ -263,6 +299,21 @@ namespace ForgeStock.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("ForgeStock.Domain.Entities.StockReservation", b =>
+                {
+                    b.HasOne("ForgeStock.Domain.Entities.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ForgeStock.Domain.Entities.Warehouse", null)
+                        .WithMany()
+                        .HasForeignKey("WarehouseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ForgeStock.Infrastructure.Persistence.Entities.StockOperationIdempotencyRecord", b =>
                 {
                     b.HasOne("ForgeStock.Domain.Entities.Product", null)
                         .WithMany()
