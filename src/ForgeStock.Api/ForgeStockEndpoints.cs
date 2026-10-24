@@ -18,6 +18,7 @@ public static class ForgeStockEndpoints
         endpoints.MapProductEndpoints();
         endpoints.MapWarehouseEndpoints();
         endpoints.MapStockMovementEndpoints();
+        endpoints.MapStockReservationEndpoints();
 
         return endpoints;
     }

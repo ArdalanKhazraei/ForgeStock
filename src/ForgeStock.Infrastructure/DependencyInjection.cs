@@ -50,6 +50,12 @@ public static class DependencyInjection
 
         services.AddScoped<StockMovementHistoryQueryService>();
 
+        services.AddScoped<
+            IStockReservationHistoryReadStore,
+            EfStockReservationHistoryReadStore>();
+
+        services.AddScoped<StockReservationHistoryQueryService>();
+
         return services;
     }
 }
