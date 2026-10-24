@@ -44,6 +44,12 @@ public static class DependencyInjection
 
         services.AddScoped<InventoryBalanceQueryService>();
 
+        services.AddScoped<
+            IStockMovementHistoryReadStore,
+            EfStockMovementHistoryReadStore>();
+
+        services.AddScoped<StockMovementHistoryQueryService>();
+
         return services;
     }
 }

@@ -1,3 +1,4 @@
+using ForgeStock.Api.Inventory;
 using ForgeStock.Api.Products;
 using ForgeStock.Api.Warehouses;
 using ForgeStock.Application.Common;
@@ -16,6 +17,7 @@ public static class ForgeStockEndpoints
     {
         endpoints.MapProductEndpoints();
         endpoints.MapWarehouseEndpoints();
+        endpoints.MapStockMovementEndpoints();
 
         return endpoints;
     }
