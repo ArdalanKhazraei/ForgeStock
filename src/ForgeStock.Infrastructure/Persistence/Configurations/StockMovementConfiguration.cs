@@ -81,9 +81,17 @@ public sealed class StockMovementConfiguration
             {
                 movement.ProductId,
                 movement.WarehouseId,
-                movement.OccurredAtUtc
+                movement.OccurredAtUtc,
+                movement.Id
             })
-            .HasDatabaseName("ix_stock_movements_product_warehouse_time");
+            .HasDatabaseName("ix_stock_movements_product_warehouse_time_id");
+
+        builder.HasIndex(movement => new
+            {
+                movement.OccurredAtUtc,
+                movement.Id
+            })
+            .HasDatabaseName("ix_stock_movements_time_id");
 
         builder.HasIndex(movement => movement.OperationId)
             .HasDatabaseName("ix_stock_movements_operation_id");

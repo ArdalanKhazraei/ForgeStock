@@ -62,6 +62,30 @@ public sealed class StockReservationConfiguration
             })
             .HasDatabaseName("ix_stock_reservations_product_warehouse_status");
 
+        builder.HasIndex(reservation => new
+            {
+                reservation.CreatedAtUtc,
+                reservation.Id
+            })
+            .HasDatabaseName("ix_stock_reservations_created_time_id");
+
+        builder.HasIndex(reservation => new
+            {
+                reservation.ProductId,
+                reservation.WarehouseId,
+                reservation.CreatedAtUtc,
+                reservation.Id
+            })
+            .HasDatabaseName("ix_stock_reservations_product_warehouse_created_time_id");
+
+        builder.HasIndex(reservation => new
+            {
+                reservation.CompletedAtUtc,
+                reservation.Id
+            })
+            .HasDatabaseName("ix_stock_reservations_completed_time_id")
+            .HasFilter("\"CompletedAtUtc\" IS NOT NULL");
+
         builder.HasIndex(reservation => reservation.Reference)
             .HasDatabaseName("ix_stock_reservations_reference");
     }

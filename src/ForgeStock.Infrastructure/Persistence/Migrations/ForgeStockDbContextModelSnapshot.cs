@@ -138,8 +138,11 @@ namespace ForgeStock.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("WarehouseId");
 
-                    b.HasIndex("ProductId", "WarehouseId", "OccurredAtUtc")
-                        .HasDatabaseName("ix_stock_movements_product_warehouse_time");
+                    b.HasIndex("OccurredAtUtc", "Id")
+                        .HasDatabaseName("ix_stock_movements_time_id");
+
+                    b.HasIndex("ProductId", "WarehouseId", "OccurredAtUtc", "Id")
+                        .HasDatabaseName("ix_stock_movements_product_warehouse_time_id");
 
                     b.ToTable("stock_movements", "inventory", t =>
                         {
@@ -188,8 +191,18 @@ namespace ForgeStock.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("WarehouseId");
 
+                    b.HasIndex("CompletedAtUtc", "Id")
+                        .HasDatabaseName("ix_stock_reservations_completed_time_id")
+                        .HasFilter("\"CompletedAtUtc\" IS NOT NULL");
+
+                    b.HasIndex("CreatedAtUtc", "Id")
+                        .HasDatabaseName("ix_stock_reservations_created_time_id");
+
                     b.HasIndex("ProductId", "WarehouseId", "Status")
                         .HasDatabaseName("ix_stock_reservations_product_warehouse_status");
+
+                    b.HasIndex("ProductId", "WarehouseId", "CreatedAtUtc", "Id")
+                        .HasDatabaseName("ix_stock_reservations_product_warehouse_created_time_id");
 
                     b.ToTable("stock_reservations", "inventory", t =>
                         {
