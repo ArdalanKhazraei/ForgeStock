@@ -15,6 +15,14 @@ public sealed class StockReservationConfiguration
             table.HasCheckConstraint(
                 "ck_stock_reservations_quantity_positive",
                 "\"Quantity\" > 0");
+
+            table.HasCheckConstraint(
+                "ck_stock_reservations_lifecycle",
+                """
+                ("Status" = 1 AND "CompletedAtUtc" IS NULL)
+                OR
+                ("Status" IN (2, 3) AND "CompletedAtUtc" IS NOT NULL)
+                """);
         });
 
         builder.HasKey(reservation => reservation.Id);

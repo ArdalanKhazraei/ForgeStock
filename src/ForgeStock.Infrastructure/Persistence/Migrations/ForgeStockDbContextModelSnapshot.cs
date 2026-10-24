@@ -193,6 +193,8 @@ namespace ForgeStock.Infrastructure.Persistence.Migrations
 
                     b.ToTable("stock_reservations", "inventory", t =>
                         {
+                            t.HasCheckConstraint("ck_stock_reservations_lifecycle", "(\"Status\" = 1 AND \"CompletedAtUtc\" IS NULL)\nOR\n(\"Status\" IN (2, 3) AND \"CompletedAtUtc\" IS NOT NULL)");
+
                             t.HasCheckConstraint("ck_stock_reservations_quantity_positive", "\"Quantity\" > 0");
                         });
                 });
