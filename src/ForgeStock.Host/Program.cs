@@ -2,16 +2,20 @@
 using ForgeStock.Infrastructure;
 using ForgeStock.Infrastructure.Persistence;
 using ForgeStock.Api;
+using ForgeStock.Host.Authentication;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddForgeStockAuthentication(builder.Configuration);
 
 var app = builder.Build();
 
 app.UseExceptionHandler();
+app.UseAuthentication();
+app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())
 {
