@@ -1,3 +1,8 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Net.Http.Headers;
+using System.Security.Claims;
+using System.Text;
+using Microsoft.IdentityModel.Tokens;
 using System.Net;
 using System.Text.Json;
 using ForgeStock.Application.Common;
@@ -199,7 +204,7 @@ public sealed class StockReservationApiFactory : WebApplicationFactory<Program>
                 new Dictionary<string, string?>
                 {
                     ["ConnectionStrings:DefaultConnection"] =
-                        "Host=localhost;Database=forgestock_test;Username=test;Password=test"
+                        "Host=localhost;Database=forgestock_test;Username=test;Password=test",
                 });
         });
 
@@ -210,6 +215,41 @@ public sealed class StockReservationApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IStockReservationHistoryReadStore>(
                 HistoryStore);
         });
+    }
+
+    protected override void ConfigureClient(HttpClient client)
+    {
+        base.ConfigureClient(client);
+
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", CreateTestToken());
+    }
+
+    private static string CreateTestToken()
+    {
+        const string issuer = "ForgeStock.Tests";
+        const string audience = "ForgeStock.Api.Tests";
+        const string signingKey =
+            "integration-test-signing-key-at-least-32-bytes-long";
+
+        var key = new SymmetricSecurityKey(
+            Encoding.UTF8.GetBytes(signingKey));
+
+        var credentials = new SigningCredentials(
+            key,
+            SecurityAlgorithms.HmacSha256);
+
+        var token = new JwtSecurityToken(
+            issuer: issuer,
+            audience: audience,
+            claims:
+            [
+                new Claim(JwtRegisteredClaimNames.Sub, "integration-test-user")
+            ],
+            expires: DateTime.UtcNow.AddMinutes(5),
+            signingCredentials: credentials);
+
+        return new JwtSecurityTokenHandler().WriteToken(token);
     }
 }
 

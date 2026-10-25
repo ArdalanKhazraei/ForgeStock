@@ -527,6 +527,20 @@ public sealed class CatalogEndpointTests
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
+
+    [Theory]
+    [InlineData("/api/inventory/movements")]
+    [InlineData("/api/inventory/reservations")]
+    public async Task InventoryHistory_WithoutAuthentication_ReturnsUnauthorized(
+        string path)
+    {
+        using var factory = new ForgeStockApiFactory();
+        using var client = factory.Server.CreateClient();
+
+        var response = await client.GetAsync(path);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
 }
 
 public sealed class ForgeStockApiFactory : WebApplicationFactory<Program>

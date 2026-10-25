@@ -13,7 +13,8 @@ public static class StockReservationEndpoints
     {
         var group = endpoints
             .MapGroup("/api/inventory/reservations")
-            .WithTags("Inventory History");
+            .WithTags("Inventory History")
+            .RequireAuthorization();
 
         group.MapGet("/", async (
             StockReservationHistoryQueryService service,
