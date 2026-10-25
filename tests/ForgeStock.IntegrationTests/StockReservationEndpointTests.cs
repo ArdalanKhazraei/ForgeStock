@@ -171,6 +171,20 @@ public sealed class StockReservationEndpointTests
         Assert.Equal(0, root.GetProperty("totalPages").GetInt32());
     }
 
+    [Fact]
+    public async Task GetStockReservations_WithoutAuthentication_ReturnsUnauthorized()
+    {
+        using var factory = new StockReservationApiFactory();
+        using var client = factory.Server.CreateClient();
+
+        var response = await client.GetAsync(
+            "/api/inventory/reservations");
+
+        Assert.Equal(
+            HttpStatusCode.Unauthorized,
+            response.StatusCode);
+    }
+
     private static StockReservationHistoryItem CreateReservation(
         Guid productId,
         Guid warehouseId,

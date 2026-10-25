@@ -261,4 +261,51 @@ public sealed class StockMovementTests
         Assert.Equal(operationId, movement.OperationId);
         Assert.Equal(-5m, movement.QuantityDelta);
     }
+
+    [Fact]
+    public void Constructor_TrimsAndStoresActorId()
+    {
+        var movement = new StockMovement(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            StockMovementType.Receipt,
+            5m,
+            "PO-100",
+            Guid.NewGuid(),
+            actorId: "  test-actor-123  ");
+
+        Assert.Equal("test-actor-123", movement.ActorId);
+    }
+
+    [Fact]
+    public void Constructor_AllowsMissingActorIdForHistoricalCompatibility()
+    {
+        var movement = new StockMovement(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            StockMovementType.Receipt,
+            5m,
+            "PO-101",
+            Guid.NewGuid());
+
+        Assert.Null(movement.ActorId);
+    }
+
+    [Fact]
+    public void Constructor_RejectsActorIdLongerThanMaximum()
+    {
+        var actorId = new string(
+            'a',
+            StockMovement.MaxActorIdLength + 1);
+
+        Assert.Throws<ForgeStock.Domain.Common.DomainException>(() =>
+            new StockMovement(
+                Guid.NewGuid(),
+                Guid.NewGuid(),
+                StockMovementType.Receipt,
+                5m,
+                "PO-102",
+                Guid.NewGuid(),
+                actorId: actorId));
+    }
 }

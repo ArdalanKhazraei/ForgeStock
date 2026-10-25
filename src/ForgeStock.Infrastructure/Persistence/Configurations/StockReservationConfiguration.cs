@@ -44,6 +44,12 @@ public sealed class StockReservationConfiguration
 
         builder.Property(reservation => reservation.CompletedAtUtc);
 
+        builder.Property(reservation => reservation.CreatedByActorId)
+            .HasMaxLength(StockReservation.MaxActorIdLength);
+
+        builder.Property(reservation => reservation.CompletedByActorId)
+            .HasMaxLength(StockReservation.MaxActorIdLength);
+
         builder.HasOne<Product>()
             .WithMany()
             .HasForeignKey(reservation => reservation.ProductId)

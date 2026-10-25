@@ -80,7 +80,8 @@ public sealed class EfStockMovementHistoryReadStore(
                 movement.Reference,
                 movement.OperationId,
                 movement.RelatedWarehouseId,
-                movement.OccurredAtUtc))
+                movement.OccurredAtUtc,
+                movement.ActorId))
             .ToListAsync(cancellationToken);
 
         return new PagedResult<StockMovementHistoryItem>(

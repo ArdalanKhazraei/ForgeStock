@@ -9,7 +9,8 @@ public sealed class StockTransferService(IInventoryOperationStore store)
 {
     public async Task<UseCaseResult<StockTransferOutput>> TransferAsync(
         TransferStockInput input,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string? actorId = null)
     {
         var reference = input.Reference?.Trim() ?? string.Empty;
 
@@ -32,6 +33,7 @@ public sealed class StockTransferService(IInventoryOperationStore store)
                 input,
                 operationId,
                 reference,
+                actorId,
                 cancellationToken);
         }
         catch (InventoryIdempotencyException)
@@ -76,6 +78,7 @@ public sealed class StockTransferService(IInventoryOperationStore store)
         TransferStockInput input,
         Guid operationId,
         string reference,
+        string? actorId,
         CancellationToken cancellationToken) =>
         store.ExecuteInTransactionAsync(
             async (session, token) =>
@@ -197,7 +200,8 @@ public sealed class StockTransferService(IInventoryOperationStore store)
                     -input.Quantity,
                     reference,
                     operationId,
-                    input.DestinationWarehouseId);
+                    input.DestinationWarehouseId,
+                    actorId);
 
                 var inboundMovement = new StockMovement(
                     input.ProductId,
@@ -206,7 +210,8 @@ public sealed class StockTransferService(IInventoryOperationStore store)
                     input.Quantity,
                     reference,
                     operationId,
-                    input.SourceWarehouseId);
+                    input.SourceWarehouseId,
+                    actorId);
 
                 session.AddMovement(outboundMovement);
                 session.AddMovement(inboundMovement);

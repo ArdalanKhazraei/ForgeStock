@@ -160,6 +160,20 @@ public sealed class StockMovementEndpointTests
         Assert.Equal(0, root.GetProperty("totalPages").GetInt32());
     }
 
+    [Fact]
+    public async Task GetStockMovements_WithoutAuthentication_ReturnsUnauthorized()
+    {
+        using var factory = new StockMovementApiFactory();
+        using var client = factory.Server.CreateClient();
+
+        var response = await client.GetAsync(
+            "/api/inventory/movements");
+
+        Assert.Equal(
+            HttpStatusCode.Unauthorized,
+            response.StatusCode);
+    }
+
     private static StockMovementHistoryItem CreateMovement(
         Guid productId,
         Guid warehouseId,
@@ -178,7 +192,8 @@ public sealed class StockMovementEndpointTests
             reference,
             operationId,
             RelatedWarehouseId: null,
-            occurredAtUtc);
+            occurredAtUtc,
+            ActorId: null);
     }
 }
 

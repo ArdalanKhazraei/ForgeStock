@@ -23,7 +23,8 @@ public sealed record StockMovementHistoryItem(
     string Reference,
     Guid OperationId,
     Guid? RelatedWarehouseId,
-    DateTimeOffset OccurredAtUtc);
+    DateTimeOffset OccurredAtUtc,
+    string? ActorId);
 
 public interface IStockMovementHistoryReadStore
 {

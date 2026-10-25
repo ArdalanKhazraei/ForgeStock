@@ -9,7 +9,8 @@ public sealed class StockReservationService(
 {
     public Task<UseCaseResult<StockReservationOperationOutput>> CreateAsync(
         CreateStockReservationInput input,
-        CancellationToken cancellationToken = default) =>
+        CancellationToken cancellationToken = default,
+        string? actorId = null) =>
         ExecuteAsync(
             async (session, token) =>
             {
@@ -58,7 +59,8 @@ public sealed class StockReservationService(
                     input.ProductId,
                     input.WarehouseId,
                     input.Quantity,
-                    input.Reference);
+                    input.Reference,
+                    actorId);
 
                 session.AddReservation(reservation);
                 await session.SaveChangesAsync(token);
@@ -72,7 +74,8 @@ public sealed class StockReservationService(
 
     public Task<UseCaseResult<StockReservationOperationOutput>> CancelAsync(
         Guid reservationId,
-        CancellationToken cancellationToken = default) =>
+        CancellationToken cancellationToken = default,
+        string? actorId = null) =>
         ExecuteAsync(
             async (session, token) =>
             {
@@ -97,7 +100,7 @@ public sealed class StockReservationService(
                 }
 
                 balance.ReleaseReservation(reservation.Quantity);
-                reservation.Cancel();
+                reservation.Cancel(actorId);
 
                 await session.SaveChangesAsync(token);
 
@@ -110,7 +113,8 @@ public sealed class StockReservationService(
 
     public Task<UseCaseResult<StockReservationOperationOutput>> FulfillAsync(
         Guid reservationId,
-        CancellationToken cancellationToken = default) =>
+        CancellationToken cancellationToken = default,
+        string? actorId = null) =>
         ExecuteAsync(
             async (session, token) =>
             {
@@ -135,7 +139,7 @@ public sealed class StockReservationService(
                 }
 
                 balance.FulfillReservation(reservation.Quantity);
-                reservation.Fulfill();
+                reservation.Fulfill(actorId);
 
                 var operationId = Guid.NewGuid();
                 var movement = new StockMovement(
@@ -144,7 +148,8 @@ public sealed class StockReservationService(
                     StockMovementType.Shipment,
                     -reservation.Quantity,
                     reservation.Reference,
-                    operationId);
+                    operationId,
+                    actorId: actorId);
 
                 session.AddMovement(movement);
                 await session.SaveChangesAsync(token);

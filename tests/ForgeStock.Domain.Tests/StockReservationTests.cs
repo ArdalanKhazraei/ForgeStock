@@ -216,4 +216,84 @@ public sealed class StockReservationTests
             StockReservationStatus.Fulfilled,
             reservation.Status);
     }
+
+    [Fact]
+    public void Constructor_StoresCreationActor()
+    {
+        var reservation = new StockReservation(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            3m,
+            "ORDER-100",
+            "actor-creator");
+
+        Assert.Equal(
+            "actor-creator",
+            reservation.CreatedByActorId);
+
+        Assert.Null(reservation.CompletedByActorId);
+    }
+
+    [Fact]
+    public void Fulfill_StoresCompletionActor()
+    {
+        var reservation = new StockReservation(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            3m,
+            "ORDER-101",
+            "actor-creator");
+
+        reservation.Fulfill("actor-fulfiller");
+
+        Assert.Equal(
+            StockReservationStatus.Fulfilled,
+            reservation.Status);
+
+        Assert.Equal(
+            "actor-creator",
+            reservation.CreatedByActorId);
+
+        Assert.Equal(
+            "actor-fulfiller",
+            reservation.CompletedByActorId);
+
+        Assert.NotNull(reservation.CompletedAtUtc);
+    }
+
+    [Fact]
+    public void Cancel_StoresCompletionActor()
+    {
+        var reservation = new StockReservation(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            3m,
+            "ORDER-102",
+            "actor-creator");
+
+        reservation.Cancel("actor-canceller");
+
+        Assert.Equal(
+            StockReservationStatus.Cancelled,
+            reservation.Status);
+
+        Assert.Equal(
+            "actor-canceller",
+            reservation.CompletedByActorId);
+    }
+
+    [Fact]
+    public void Fulfill_WithoutActor_RemainsCompatible()
+    {
+        var reservation = new StockReservation(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            3m,
+            "ORDER-103");
+
+        reservation.Fulfill();
+
+        Assert.Null(reservation.CreatedByActorId);
+        Assert.Null(reservation.CompletedByActorId);
+    }
 }

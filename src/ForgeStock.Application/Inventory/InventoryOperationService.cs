@@ -9,7 +9,8 @@ public sealed class InventoryOperationService(
 {
     public Task<UseCaseResult<InventoryOperationOutput>> ReceiveAsync(
         ReceiveStockInput input,
-        CancellationToken cancellationToken = default) =>
+        CancellationToken cancellationToken = default,
+        string? actorId = null) =>
         ExecuteAsync(
             input.ProductId,
             input.WarehouseId,
@@ -17,11 +18,13 @@ public sealed class InventoryOperationService(
             input.Reference,
             StockMovementType.Receipt,
             input.OperationId,
+            actorId,
             cancellationToken);
 
     public Task<UseCaseResult<InventoryOperationOutput>> ShipAsync(
         ShipStockInput input,
-        CancellationToken cancellationToken = default) =>
+        CancellationToken cancellationToken = default,
+        string? actorId = null) =>
         ExecuteAsync(
             input.ProductId,
             input.WarehouseId,
@@ -29,11 +32,13 @@ public sealed class InventoryOperationService(
             input.Reference,
             StockMovementType.Shipment,
             input.OperationId,
+            actorId,
             cancellationToken);
 
     public Task<UseCaseResult<InventoryOperationOutput>> AdjustAsync(
         AdjustStockInput input,
-        CancellationToken cancellationToken = default) =>
+        CancellationToken cancellationToken = default,
+        string? actorId = null) =>
         ExecuteAsync(
             input.ProductId,
             input.WarehouseId,
@@ -41,6 +46,7 @@ public sealed class InventoryOperationService(
             input.Reference,
             StockMovementType.Adjustment,
             input.OperationId,
+            actorId,
             cancellationToken);
 
     private async Task<UseCaseResult<InventoryOperationOutput>> ExecuteAsync(
@@ -50,6 +56,7 @@ public sealed class InventoryOperationService(
         string reference,
         StockMovementType movementType,
         Guid? requestedOperationId,
+        string? actorId,
         CancellationToken cancellationToken)
     {
         if (requestedOperationId == Guid.Empty)
@@ -177,7 +184,8 @@ public sealed class InventoryOperationService(
                         movementType,
                         quantityDelta,
                         normalizedReference,
-                        operationId);
+                        operationId,
+                        actorId: actorId);
 
                     session.AddMovement(movement);
                     await session.SaveChangesAsync(token);

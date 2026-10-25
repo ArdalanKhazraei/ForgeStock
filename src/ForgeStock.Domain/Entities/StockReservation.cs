@@ -7,12 +7,17 @@ public sealed class StockReservation
 {
     public const int MaxReferenceLength = 100;
     public const int QuantityDecimalPlaces = 3;
+    public const int MaxActorIdLength = 200;
 
     public Guid Id { get; private set; }
 
     public Guid ProductId { get; private set; }
 
     public Guid WarehouseId { get; private set; }
+
+    public string? CreatedByActorId { get; private set; }
+
+    public string? CompletedByActorId { get; private set; }
 
     public decimal Quantity { get; private set; }
 
@@ -33,7 +38,8 @@ public sealed class StockReservation
         Guid productId,
         Guid warehouseId,
         decimal quantity,
-        string reference)
+        string reference,
+        string? createdByActorId = null)
     {
         if (productId == Guid.Empty)
         {
@@ -60,6 +66,16 @@ public sealed class StockReservation
                 $"Reservation reference cannot exceed {MaxReferenceLength} characters.");
         }
 
+        var normalizedActorId = string.IsNullOrWhiteSpace(createdByActorId)
+            ? null
+            : createdByActorId.Trim();
+
+        if (normalizedActorId?.Length > MaxActorIdLength)
+        {
+            throw new DomainException(
+                $"Actor ID cannot exceed {MaxActorIdLength} characters.");
+        }
+
         Id = Guid.NewGuid();
         ProductId = productId;
         WarehouseId = warehouseId;
@@ -67,20 +83,23 @@ public sealed class StockReservation
         Reference = normalizedReference;
         Status = StockReservationStatus.Active;
         CreatedAtUtc = DateTimeOffset.UtcNow;
+        CreatedByActorId = normalizedActorId;
     }
 
-    public void Fulfill()
+    public void Fulfill(string? completedByActorId = null)
     {
         EnsureActive();
 
+        CompletedByActorId = NormalizeActorId(completedByActorId);
         Status = StockReservationStatus.Fulfilled;
         CompletedAtUtc = DateTimeOffset.UtcNow;
     }
 
-    public void Cancel()
+    public void Cancel(string? completedByActorId = null)
     {
         EnsureActive();
 
+        CompletedByActorId = NormalizeActorId(completedByActorId);
         Status = StockReservationStatus.Cancelled;
         CompletedAtUtc = DateTimeOffset.UtcNow;
     }
@@ -107,5 +126,20 @@ public sealed class StockReservation
             throw new DomainException(
                 $"Reservation quantity cannot have more than {QuantityDecimalPlaces} decimal places.");
         }
+    }
+
+    private static string? NormalizeActorId(string? actorId)
+    {
+        var normalizedActorId = string.IsNullOrWhiteSpace(actorId)
+            ? null
+            : actorId.Trim();
+
+        if (normalizedActorId?.Length > MaxActorIdLength)
+        {
+            throw new DomainException(
+                $"Actor ID cannot exceed {MaxActorIdLength} characters.");
+        }
+
+        return normalizedActorId;
     }
 }

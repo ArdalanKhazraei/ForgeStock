@@ -16,7 +16,9 @@ public sealed record StockReservationOutput(
     string Reference,
     StockReservationStatus Status,
     DateTimeOffset CreatedAtUtc,
-    DateTimeOffset? CompletedAtUtc)
+    DateTimeOffset? CompletedAtUtc,
+    string? CreatedByActorId,
+    string? CompletedByActorId)
 {
     public static StockReservationOutput From(
         StockReservation reservation) =>
@@ -28,7 +30,9 @@ public sealed record StockReservationOutput(
             reservation.Reference,
             reservation.Status,
             reservation.CreatedAtUtc,
-            reservation.CompletedAtUtc);
+            reservation.CompletedAtUtc,
+            reservation.CreatedByActorId,
+            reservation.CompletedByActorId);
 }
 
 public sealed record StockReservationOperationOutput(

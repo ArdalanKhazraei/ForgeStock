@@ -7,12 +7,15 @@ public sealed class StockMovement
 {
     public const int MaxReferenceLength = 100;
     public const int QuantityDecimalPlaces = 3;
+    public const int MaxActorIdLength = 200;
 
     public Guid Id { get; private set; }
 
     public Guid ProductId { get; private set; }
 
     public Guid WarehouseId { get; private set; }
+
+    public string? ActorId { get; private set; }
 
     public StockMovementType Type { get; private set; }
 
@@ -42,7 +45,8 @@ public sealed class StockMovement
         decimal quantityDelta,
         string reference,
         Guid operationId,
-        Guid? relatedWarehouseId = null)
+        Guid? relatedWarehouseId = null,
+        string? actorId = null)
     {
         if (productId == Guid.Empty)
         {
@@ -85,6 +89,16 @@ public sealed class StockMovement
             throw new DomainException("Operation ID is required.");
         }
 
+        var normalizedActorId = string.IsNullOrWhiteSpace(actorId)
+            ? null
+            : actorId.Trim();
+
+        if (normalizedActorId?.Length > MaxActorIdLength)
+        {
+            throw new DomainException(
+                $"Actor ID cannot exceed {MaxActorIdLength} characters.");
+        }
+
         Id = Guid.NewGuid();
         ProductId = productId;
         WarehouseId = warehouseId;
@@ -94,6 +108,7 @@ public sealed class StockMovement
         OperationId = operationId;
         RelatedWarehouseId = relatedWarehouseId;
         OccurredAtUtc = DateTimeOffset.UtcNow;
+        ActorId = normalizedActorId;
     }
 
     private static void ValidateQuantityDelta(decimal quantityDelta)

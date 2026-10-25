@@ -62,6 +62,9 @@ public sealed class StockMovementConfiguration
         builder.Property(movement => movement.OccurredAtUtc)
             .IsRequired();
 
+        builder.Property(movement => movement.ActorId)
+            .HasMaxLength(StockMovement.MaxActorIdLength);
+
         builder.HasOne<Product>()
             .WithMany()
             .HasForeignKey(movement => movement.ProductId)

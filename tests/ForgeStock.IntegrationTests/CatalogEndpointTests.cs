@@ -409,6 +409,86 @@ public sealed class CatalogEndpointTests
         Assert.Equal(3, root.GetProperty("totalCount").GetInt32());
     }
 
+    [Fact]
+    public async Task RenameProduct_WithoutAuthentication_ReturnsUnauthorized()
+    {
+        using var factory = new ForgeStockApiFactory();
+        using var client = factory.Server.CreateClient();
+
+        var response = await client.PutAsJsonAsync(
+            $"/api/products/{Guid.NewGuid()}",
+            new { name = "Renamed product" });
+
+        Assert.Equal(
+            HttpStatusCode.Unauthorized,
+            response.StatusCode);
+    }
+
+    [Fact]
+    public async Task SetProductActive_WithoutAuthentication_ReturnsUnauthorized()
+    {
+        using var factory = new ForgeStockApiFactory();
+        using var client = factory.Server.CreateClient();
+
+        var response = await client.PatchAsJsonAsync(
+            $"/api/products/{Guid.NewGuid()}/active",
+            new { isActive = false });
+
+        Assert.Equal(
+            HttpStatusCode.Unauthorized,
+            response.StatusCode);
+    }
+
+    [Fact]
+    public async Task CreateWarehouse_WithoutAuthentication_ReturnsUnauthorized()
+    {
+        using var factory = new ForgeStockApiFactory();
+        using var client = factory.Server.CreateClient();
+
+        var response = await client.PostAsJsonAsync(
+            "/api/warehouses",
+            new
+            {
+                code = "AUTH-WH-100",
+                name = "Authorization test warehouse"
+            });
+
+        Assert.Equal(
+            HttpStatusCode.Unauthorized,
+            response.StatusCode);
+    }
+
+    [Fact]
+    public async Task RenameWarehouse_WithoutAuthentication_ReturnsUnauthorized()
+    {
+        using var factory = new ForgeStockApiFactory();
+        using var client = factory.Server.CreateClient();
+
+        var response = await client.PutAsJsonAsync(
+            $"/api/warehouses/{Guid.NewGuid()}",
+            new { name = "Renamed warehouse" });
+
+        Assert.Equal(
+            HttpStatusCode.Unauthorized,
+            response.StatusCode);
+    }
+
+    [Fact]
+    public async Task SetWarehouseActive_WithoutAuthentication_ReturnsUnauthorized()
+    {
+        using var factory = new ForgeStockApiFactory();
+        using var client = factory.Server.CreateClient();
+
+        var response = await client.PatchAsJsonAsync(
+            $"/api/warehouses/{Guid.NewGuid()}/active",
+            new { isActive = false });
+
+        Assert.Equal(
+            HttpStatusCode.Unauthorized,
+            response.StatusCode);
+    }
+
+
     private static async Task AssertProblemDetailsAsync(
         HttpResponseMessage response,
         HttpStatusCode expectedStatusCode,
