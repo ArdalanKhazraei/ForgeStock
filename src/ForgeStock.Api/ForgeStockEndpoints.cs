@@ -62,7 +62,8 @@ public static class ForgeStockEndpoints
         .Produces<ProductResponse>(StatusCodes.Status201Created)
         .ProducesValidationProblem(StatusCodes.Status400BadRequest)
         .Produces(StatusCodes.Status409Conflict)
-        .ProducesProblem(StatusCodes.Status500InternalServerError);
+        .ProducesProblem(StatusCodes.Status500InternalServerError)
+        .RequireAuthorization();
 
         group.MapGet("/", async (
             ProductService service,
@@ -204,7 +205,8 @@ public static class ForgeStockEndpoints
         .Produces<ProductResponse>(StatusCodes.Status200OK)
         .ProducesValidationProblem(StatusCodes.Status400BadRequest)
         .Produces(StatusCodes.Status404NotFound)
-        .ProducesProblem(StatusCodes.Status500InternalServerError);
+        .ProducesProblem(StatusCodes.Status500InternalServerError)
+        .RequireAuthorization();
 
         group.MapPatch("/{id:guid}/active", async (
             Guid id,
@@ -233,7 +235,8 @@ public static class ForgeStockEndpoints
         .WithDescription("Activates or deactivates an existing product.")
         .Produces<ProductResponse>(StatusCodes.Status200OK)
         .Produces(StatusCodes.Status404NotFound)
-        .ProducesProblem(StatusCodes.Status500InternalServerError);
+        .ProducesProblem(StatusCodes.Status500InternalServerError)
+        .RequireAuthorization();
 
         return endpoints;
     }
@@ -277,7 +280,8 @@ public static class ForgeStockEndpoints
         .Produces<WarehouseResponse>(StatusCodes.Status201Created)
         .ProducesValidationProblem(StatusCodes.Status400BadRequest)
         .Produces(StatusCodes.Status409Conflict)
-        .ProducesProblem(StatusCodes.Status500InternalServerError);
+        .ProducesProblem(StatusCodes.Status500InternalServerError)
+        .RequireAuthorization();
 
         group.MapGet("/", async (
             WarehouseService service,
@@ -419,7 +423,8 @@ public static class ForgeStockEndpoints
         .Produces<WarehouseResponse>(StatusCodes.Status200OK)
         .ProducesValidationProblem(StatusCodes.Status400BadRequest)
         .Produces(StatusCodes.Status404NotFound)
-        .ProducesProblem(StatusCodes.Status500InternalServerError);
+        .ProducesProblem(StatusCodes.Status500InternalServerError)
+        .RequireAuthorization();
 
         group.MapPatch("/{id:guid}/active", async (
             Guid id,
@@ -448,7 +453,8 @@ public static class ForgeStockEndpoints
         .WithDescription("Activates or deactivates an existing warehouse.")
         .Produces<WarehouseResponse>(StatusCodes.Status200OK)
         .Produces(StatusCodes.Status404NotFound)
-        .ProducesProblem(StatusCodes.Status500InternalServerError);
+        .ProducesProblem(StatusCodes.Status500InternalServerError)
+        .RequireAuthorization();
 
         return endpoints;
     }

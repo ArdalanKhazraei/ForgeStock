@@ -1,3 +1,8 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Net.Http.Headers;
+using System.Security.Claims;
+using System.Text;
+using Microsoft.IdentityModel.Tokens;
 using System.Text.Json;
 using System.Net;
 using System.Net.Http.Json;
@@ -494,6 +499,34 @@ public sealed class CatalogEndpointTests
 
         Assert.True(errors.TryGetProperty("pageSize", out _));
     }
+
+    [Fact]
+    public async Task CreateProduct_WithoutAuthentication_ReturnsUnauthorized()
+    {
+        using var factory = new ForgeStockApiFactory();
+
+        // Bypass the factory's normal authenticated-client configuration.
+        using var client = factory.Server.CreateClient();
+
+        var response = await client.PostAsJsonAsync(
+            "/api/products",
+            new { sku = "AUTH-100", name = "Authentication test" });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task CreateProduct_WithAuthentication_ReturnsCreated()
+    {
+        using var factory = new ForgeStockApiFactory();
+        using var client = factory.CreateClient();
+
+        var response = await client.PostAsJsonAsync(
+            "/api/products",
+            new { sku = "AUTH-200", name = "Authorized product" });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
 }
 
 public sealed class ForgeStockApiFactory : WebApplicationFactory<Program>
@@ -506,7 +539,11 @@ public sealed class ForgeStockApiFactory : WebApplicationFactory<Program>
                 new Dictionary<string, string?>
                 {
                     ["ConnectionStrings:DefaultConnection"] =
-                        "Host=localhost;Database=forgestock_test;Username=test;Password=test"
+                        "Host=localhost;Database=forgestock_test;Username=test;Password=test",
+                    ["Authentication:Jwt:Issuer"] = "ForgeStock.Tests",
+                    ["Authentication:Jwt:Audience"] = "ForgeStock.Api.Tests",
+                    ["Authentication:Jwt:SigningKey"] =
+                        "integration-test-signing-key-at-least-32-bytes-long",
                 });
         });
 
@@ -662,5 +699,40 @@ public sealed class ForgeStockApiFactory : WebApplicationFactory<Program>
 
         public Task SaveChangesAsync(CancellationToken cancellationToken) =>
             Task.CompletedTask;
+    }
+
+    protected override void ConfigureClient(HttpClient client)
+    {
+        base.ConfigureClient(client);
+
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", CreateTestToken());
+    }
+
+    private static string CreateTestToken()
+    {
+        const string issuer = "ForgeStock.Tests";
+        const string audience = "ForgeStock.Api.Tests";
+        const string signingKey =
+            "integration-test-signing-key-at-least-32-bytes-long";
+
+        var key = new SymmetricSecurityKey(
+            Encoding.UTF8.GetBytes(signingKey));
+
+        var credentials = new SigningCredentials(
+            key,
+            SecurityAlgorithms.HmacSha256);
+
+        var token = new JwtSecurityToken(
+            issuer: issuer,
+            audience: audience,
+            claims:
+            [
+                new Claim(JwtRegisteredClaimNames.Sub, "integration-test-user")
+            ],
+            expires: DateTime.UtcNow.AddMinutes(5),
+            signingCredentials: credentials);
+
+        return new JwtSecurityTokenHandler().WriteToken(token);
     }
 }
