@@ -24,6 +24,8 @@ public static class ForgeStockEndpoints
         endpoints.MapStockMovementTrendsEndpoints();
         endpoints.MapStockReservationSummaryEndpoints();
         endpoints.MapStockTransferSummaryEndpoints();
+        endpoints.MapProductStockPolicyEndpoints();
+        endpoints.MapInventoryStockHealthEndpoints();
 
         return endpoints;
     }
@@ -40,7 +42,11 @@ public static class ForgeStockEndpoints
             CancellationToken cancellationToken) =>
         {
             var result = await service.CreateAsync(
-                new CreateProductInput(request.Sku, request.Name),
+                new CreateProductInput(
+                    request.Sku,
+                    request.Name,
+                    request.ReorderLevel,
+                    request.StandardUnitCost),
                 cancellationToken);
 
             return result.Status switch

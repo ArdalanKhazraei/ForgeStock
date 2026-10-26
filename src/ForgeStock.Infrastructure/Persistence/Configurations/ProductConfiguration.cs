@@ -1,4 +1,3 @@
-
 using ForgeStock.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -10,7 +9,16 @@ public sealed class ProductConfiguration
 {
     public void Configure(EntityTypeBuilder<Product> builder)
     {
-        builder.ToTable("products");
+        builder.ToTable("products", table =>
+        {
+            table.HasCheckConstraint(
+                "ck_products_reorder_level_nonnegative",
+                "\"ReorderLevel\" >= 0");
+
+            table.HasCheckConstraint(
+                "ck_products_standard_unit_cost_nonnegative",
+                "\"StandardUnitCost\" >= 0");
+        });
 
         builder.HasKey(product => product.Id);
 
@@ -23,6 +31,14 @@ public sealed class ProductConfiguration
             .IsRequired();
 
         builder.Property(product => product.IsActive)
+            .IsRequired();
+
+        builder.Property(product => product.ReorderLevel)
+            .HasPrecision(18, 3)
+            .IsRequired();
+
+        builder.Property(product => product.StandardUnitCost)
+            .HasPrecision(18, 4)
             .IsRequired();
 
         builder.HasIndex(product => product.Sku)

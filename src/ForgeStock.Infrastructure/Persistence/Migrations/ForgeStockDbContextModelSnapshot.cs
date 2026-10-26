@@ -83,6 +83,14 @@ namespace ForgeStock.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
+                    
+                    b.Property<decimal>("ReorderLevel")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)");
+
+                    b.Property<decimal>("StandardUnitCost")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
 
                     b.HasKey("Id");
 
@@ -90,7 +98,16 @@ namespace ForgeStock.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ux_products_sku");
 
-                    b.ToTable("products", "inventory");
+                    b.ToTable("products", "inventory", t =>
+                    {
+                        t.HasCheckConstraint(
+                            "ck_products_reorder_level_nonnegative",
+                            "\"ReorderLevel\" >= 0");
+
+                        t.HasCheckConstraint(
+                            "ck_products_standard_unit_cost_nonnegative",
+                            "\"StandardUnitCost\" >= 0");
+                    });
                 });
 
             modelBuilder.Entity("ForgeStock.Domain.Entities.StockMovement", b =>

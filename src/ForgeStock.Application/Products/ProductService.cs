@@ -14,7 +14,11 @@ public sealed class ProductService(IProductStore store)
 
         try
         {
-            product = new Product(input.Sku, input.Name);
+            product = new Product(
+                input.Sku,
+                input.Name,
+                input.ReorderLevel,
+                input.StandardUnitCost);
         }
         catch (DomainException exception)
         {
@@ -134,6 +138,43 @@ public sealed class ProductService(IProductStore store)
         }
 
         await store.SaveChangesAsync(cancellationToken);
+
+        return UseCaseResult<ProductOutput>.Success(
+            ProductOutput.From(product));
+    }
+
+    public async Task<UseCaseResult<ProductOutput>> UpdateStockPolicyAsync(
+        Guid id,
+        UpdateProductStockPolicyInput input,
+        CancellationToken cancellationToken = default)
+    {
+        var product = await store.GetByIdAsync(id, cancellationToken);
+
+        if (product is null)
+        {
+            return UseCaseResult<ProductOutput>.NotFound(
+                $"Product '{id}' was not found.");
+        }
+
+        try
+        {
+            product.UpdateStockPolicy(
+                input.ReorderLevel,
+                input.StandardUnitCost);
+        }
+        catch (DomainException exception)
+        {
+            return UseCaseResult<ProductOutput>.Invalid(exception.Message);
+        }
+
+        try
+        {
+            await store.SaveChangesAsync(cancellationToken);
+        }
+        catch (PersistenceConflictException exception)
+        {
+            return UseCaseResult<ProductOutput>.Conflict(exception.Message);
+        }
 
         return UseCaseResult<ProductOutput>.Success(
             ProductOutput.From(product));
