@@ -148,6 +148,14 @@ namespace ForgeStock.Infrastructure.Persistence.Migrations
                     b.HasIndex("ProductId", "WarehouseId", "OccurredAtUtc", "Id")
                         .HasDatabaseName("ix_stock_movements_product_warehouse_time_id");
 
+                    b.HasIndex(
+                            "OccurredAtUtc",
+                            "WarehouseId",
+                            "RelatedWarehouseId",
+                            "ProductId")
+                        .HasDatabaseName("ix_stock_movements_transfer_out_reporting")
+                        .HasFilter("\"Type\" = 5");
+
                     b.ToTable("stock_movements", "inventory", t =>
                         {
                             t.HasCheckConstraint("ck_stock_movements_delta_nonzero", "\"QuantityDelta\" <> 0");

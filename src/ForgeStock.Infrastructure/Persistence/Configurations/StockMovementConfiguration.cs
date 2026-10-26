@@ -101,5 +101,16 @@ public sealed class StockMovementConfiguration
 
         builder.HasIndex(movement => movement.Reference)
             .HasDatabaseName("ix_stock_movements_reference");
-    }
+        
+        builder.HasIndex(movement => new
+            {
+                movement.OccurredAtUtc,
+                movement.WarehouseId,
+                movement.RelatedWarehouseId,
+                movement.ProductId
+            })
+            .HasDatabaseName("ix_stock_movements_transfer_out_reporting")
+            .HasFilter("\"Type\" = 5");
+
+            }
 }
