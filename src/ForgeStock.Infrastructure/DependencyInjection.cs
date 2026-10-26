@@ -68,6 +68,12 @@ public static class DependencyInjection
 
         services.AddScoped<StockMovementSummaryQueryService>();
 
+        services.AddScoped<
+            IStockMovementTrendsReadStore,
+            EfStockMovementTrendsReadStore>();
+
+        services.AddScoped<StockMovementTrendsQueryService>();
+
         return services;
     }
 }

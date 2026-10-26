@@ -21,6 +21,7 @@ public static class ForgeStockEndpoints
         endpoints.MapStockReservationEndpoints();
         endpoints.MapInventoryBalanceReportEndpoints();
         endpoints.MapStockMovementSummaryEndpoints();
+        endpoints.MapStockMovementTrendsEndpoints();
 
         return endpoints;
     }
