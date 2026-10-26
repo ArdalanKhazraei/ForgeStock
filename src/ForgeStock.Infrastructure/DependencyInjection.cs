@@ -80,6 +80,12 @@ public static class DependencyInjection
 
         services.AddScoped<StockReservationSummaryQueryService>();
 
+        services.AddScoped<
+            IStockTransferSummaryReadStore,
+            EfStockTransferSummaryReadStore>();
+
+        services.AddScoped<StockTransferSummaryQueryService>();
+
         return services;
     }
 }
