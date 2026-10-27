@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ForgeStock.Application.Inventory;
+using ForgeStock.Infrastructure.Operations;
 
 namespace ForgeStock.Infrastructure;
 
@@ -92,6 +93,8 @@ public static class DependencyInjection
 
         services.AddScoped<LowStockReportQueryService>();
         services.AddScoped<InventoryValuationReportQueryService>();
+
+        services.AddScoped<InventoryReconciliationChecker>();
 
         return services;
     }

@@ -5,6 +5,7 @@ using ForgeStock.Host;
 using ForgeStock.Host.Authentication;
 using ForgeStock.Infrastructure;
 using ForgeStock.Infrastructure.Persistence;
+using ForgeStock.Host.BackgroundJobs;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,6 +13,8 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddOpenApi();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddHostedService<
+    InventoryReconciliationBackgroundService>();
 builder.Services.AddForgeStockAuthentication(builder.Configuration);
 
 var app = builder.Build();
