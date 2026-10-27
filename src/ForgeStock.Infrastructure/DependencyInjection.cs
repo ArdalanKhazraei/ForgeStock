@@ -96,6 +96,8 @@ public static class DependencyInjection
 
         services.AddScoped<InventoryReconciliationChecker>();
 
+        services.AddSingleton<InventoryReconciliationStatus>();
+
         return services;
     }
 }

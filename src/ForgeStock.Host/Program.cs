@@ -6,6 +6,7 @@ using ForgeStock.Host.Authentication;
 using ForgeStock.Infrastructure;
 using ForgeStock.Infrastructure.Persistence;
 using ForgeStock.Host.BackgroundJobs;
+using ForgeStock.Infrastructure.Operations;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -95,6 +96,38 @@ static async Task<IResult> CheckDatabaseReadinessAsync(
             StatusCodes.Status503ServiceUnavailable);
     }
 }
+
+app.MapGet(
+    "/health/reconciliation",
+    (InventoryReconciliationStatus reconciliationStatus) =>
+    {
+        var snapshot = reconciliationStatus.GetSnapshot();
+
+        var healthStatus = snapshot.LastExecutionSucceeded switch
+        {
+            null => "not-run",
+            false => "failed",
+            true when snapshot.LastMismatchCount > 0 => "degraded",
+            true => "healthy"
+        };
+
+        var statusCode = healthStatus == "healthy"
+            ? StatusCodes.Status200OK
+            : StatusCodes.Status503ServiceUnavailable;
+
+        return Results.Json(
+            new
+            {
+                status = healthStatus,
+                lastStartedAtUtc = snapshot.LastStartedAtUtc,
+                lastCompletedAtUtc = snapshot.LastCompletedAtUtc,
+                lastExecutionSucceeded = snapshot.LastExecutionSucceeded,
+                lastMismatchCount = snapshot.LastMismatchCount,
+                consecutiveFailures = snapshot.ConsecutiveFailures,
+                lastErrorAtUtc = snapshot.LastErrorAtUtc
+            },
+            statusCode: statusCode);
+    });
 
 public partial class Program
 {
