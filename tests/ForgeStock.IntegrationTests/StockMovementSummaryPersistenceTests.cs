@@ -114,7 +114,7 @@ public sealed class StockMovementSummaryPersistenceTests : IAsyncLifetime
         Assert.Equal(3, result.ByType.Count);
 
         var receiptSummary = Assert.Single(
-            result.ByType, item => 
+            result.ByType, item =>
                 item.Type == StockMovementType.Receipt);
 
         Assert.Equal(1, receiptSummary.MovementCount);

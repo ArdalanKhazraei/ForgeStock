@@ -29,7 +29,7 @@ public sealed class WarehouseService(IWarehouseStore store)
                 $"A warehouse with code '{warehouse.Code}' already exists.");
         }
 
-         try
+        try
         {
             await store.AddAsync(warehouse, cancellationToken);
             await store.SaveChangesAsync(cancellationToken);

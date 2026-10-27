@@ -81,19 +81,19 @@ public sealed class StockMovementConfiguration
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(movement => new
-            {
-                movement.ProductId,
-                movement.WarehouseId,
-                movement.OccurredAtUtc,
-                movement.Id
-            })
+        {
+            movement.ProductId,
+            movement.WarehouseId,
+            movement.OccurredAtUtc,
+            movement.Id
+        })
             .HasDatabaseName("ix_stock_movements_product_warehouse_time_id");
 
         builder.HasIndex(movement => new
-            {
-                movement.OccurredAtUtc,
-                movement.Id
-            })
+        {
+            movement.OccurredAtUtc,
+            movement.Id
+        })
             .HasDatabaseName("ix_stock_movements_time_id");
 
         builder.HasIndex(movement => movement.OperationId)
@@ -101,16 +101,16 @@ public sealed class StockMovementConfiguration
 
         builder.HasIndex(movement => movement.Reference)
             .HasDatabaseName("ix_stock_movements_reference");
-        
+
         builder.HasIndex(movement => new
-            {
-                movement.OccurredAtUtc,
-                movement.WarehouseId,
-                movement.RelatedWarehouseId,
-                movement.ProductId
-            })
+        {
+            movement.OccurredAtUtc,
+            movement.WarehouseId,
+            movement.RelatedWarehouseId,
+            movement.ProductId
+        })
             .HasDatabaseName("ix_stock_movements_transfer_out_reporting")
             .HasFilter("\"Type\" = 5");
 
-            }
+    }
 }

@@ -53,10 +53,10 @@ public sealed class InventoryBalanceConfiguration
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(balance => new
-            {
-                balance.ProductId,
-                balance.WarehouseId
-            })
+        {
+            balance.ProductId,
+            balance.WarehouseId
+        })
             .IsUnique()
             .HasDatabaseName("ux_inventory_balances_product_warehouse");
     }

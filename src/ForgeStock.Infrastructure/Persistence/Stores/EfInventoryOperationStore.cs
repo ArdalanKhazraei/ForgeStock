@@ -46,7 +46,8 @@ public sealed class EfInventoryOperationStore(
                 "The inventory balance was created by another operation. "
                 + "Reload the inventory and try again.",
                 exception);
-        }catch (DbUpdateException exception)
+        }
+        catch (DbUpdateException exception)
             when (IsIdempotencyKeyViolation(exception))
         {
             await transaction.RollbackAsync(CancellationToken.None);

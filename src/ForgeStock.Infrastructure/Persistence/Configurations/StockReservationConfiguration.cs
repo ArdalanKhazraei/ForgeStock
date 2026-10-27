@@ -61,34 +61,34 @@ public sealed class StockReservationConfiguration
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(reservation => new
-            {
-                reservation.ProductId,
-                reservation.WarehouseId,
-                reservation.Status
-            })
+        {
+            reservation.ProductId,
+            reservation.WarehouseId,
+            reservation.Status
+        })
             .HasDatabaseName("ix_stock_reservations_product_warehouse_status");
 
         builder.HasIndex(reservation => new
-            {
-                reservation.CreatedAtUtc,
-                reservation.Id
-            })
+        {
+            reservation.CreatedAtUtc,
+            reservation.Id
+        })
             .HasDatabaseName("ix_stock_reservations_created_time_id");
 
         builder.HasIndex(reservation => new
-            {
-                reservation.ProductId,
-                reservation.WarehouseId,
-                reservation.CreatedAtUtc,
-                reservation.Id
-            })
+        {
+            reservation.ProductId,
+            reservation.WarehouseId,
+            reservation.CreatedAtUtc,
+            reservation.Id
+        })
             .HasDatabaseName("ix_stock_reservations_product_warehouse_created_time_id");
 
         builder.HasIndex(reservation => new
-            {
-                reservation.CompletedAtUtc,
-                reservation.Id
-            })
+        {
+            reservation.CompletedAtUtc,
+            reservation.Id
+        })
             .HasDatabaseName("ix_stock_reservations_completed_time_id")
             .HasFilter("\"CompletedAtUtc\" IS NOT NULL");
 
