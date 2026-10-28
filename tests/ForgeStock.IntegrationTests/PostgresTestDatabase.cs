@@ -57,6 +57,8 @@ internal sealed class PostgresTestDatabase
     public async Task ResetAsync()
     {
         await using var db = CreateDbContext();
+        await using var transaction =
+            await db.Database.BeginTransactionAsync();
 
         // Delete dependent records before their principals.
         await db.StockMovements.ExecuteDeleteAsync();
@@ -65,5 +67,7 @@ internal sealed class PostgresTestDatabase
         await db.InventoryBalances.ExecuteDeleteAsync();
         await db.Products.ExecuteDeleteAsync();
         await db.Warehouses.ExecuteDeleteAsync();
+
+        await transaction.CommitAsync();
     }
 }
