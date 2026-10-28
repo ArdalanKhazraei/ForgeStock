@@ -9,6 +9,7 @@ internal sealed class PostgresTestDatabase
 {
     private readonly string _connectionString;
 
+
     public PostgresTestDatabase()
     {
         var connectionString =
@@ -25,17 +26,18 @@ internal sealed class PostgresTestDatabase
         var builder = new NpgsqlConnectionStringBuilder(
             connectionString);
 
-        if (!builder.Database.Contains(
-                "test",
+        if (!builder.Database.EndsWith(
+                "_test",
                 StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidOperationException(
                 "Integration tests require a dedicated database " +
-                "whose name contains 'test'.");
+                "whose name ends with '_test'.");
         }
 
         _connectionString = connectionString;
     }
+
 
     public ForgeStockDbContext CreateDbContext()
     {
