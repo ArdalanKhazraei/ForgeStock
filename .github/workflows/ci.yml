@@ -1,0 +1,55 @@
+
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Format, build, and test
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: forgestock_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d forgestock_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      FORGESTOCK_TEST_CONNECTION_STRING: >-
+        Host=localhost;Port=5432;Database=forgestock_test;Username=postgres;Password=postgres
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore dependencies
+        run: dotnet restore ForgeStock.slnx
+
+      - name: Verify formatting
+        run: dotnet format ForgeStock.slnx --verify-no-changes --no-restore
+
+      - name: Build solution
+        run: dotnet build ForgeStock.slnx --configuration Release --no-restore
+
+      - name: Run all tests
+        run: dotnet test ForgeStock.slnx --configuration Release --no-build --logger "console;verbosity=normal"
