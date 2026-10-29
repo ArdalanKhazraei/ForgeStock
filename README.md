@@ -60,6 +60,8 @@ The API and Infrastructure projects do not reference each other. Host composes t
 
 See [docs/architecture.md](docs/architecture.md) for the architecture and data-model diagrams.
 
+For a closer look at how core inventory operations work, see the [Core Workflows and Transaction Diagrams](docs/workflows.md), which illustrate stock operations, transfers, reservations, idempotency, concurrency, and reconciliation.
+
 ## Repository structure
 
 ```text

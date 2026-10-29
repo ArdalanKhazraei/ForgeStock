@@ -147,3 +147,7 @@ types, constraint names, indexes, and nullability.
 
 See [design-decisions.md](design-decisions.md) for business semantics and
 known limitations.
+
+## Workflow Diagrams
+
+For sequence diagrams and detailed flows covering inventory operations, stock transfers, reservations, idempotency, concurrency, and reconciliation, see [Core Workflows and Transaction Diagrams](workflows.md).
