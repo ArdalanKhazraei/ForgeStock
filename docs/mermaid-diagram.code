@@ -1,0 +1,71 @@
+erDiagram
+    PRODUCTS ||--o{ INVENTORY_BALANCES : has
+    WAREHOUSES ||--o{ INVENTORY_BALANCES : stores
+    PRODUCTS ||--o{ STOCK_MOVEMENTS : records
+    WAREHOUSES ||--o{ STOCK_MOVEMENTS : movement_location
+    WAREHOUSES o|--o{ STOCK_MOVEMENTS : related_transfer_location
+    PRODUCTS ||--o{ STOCK_RESERVATIONS : reserved_for
+    WAREHOUSES ||--o{ STOCK_RESERVATIONS : reserved_at
+    PRODUCTS ||--o{ STOCK_OPERATION_IDEMPOTENCY : identifies
+    WAREHOUSES ||--o{ STOCK_OPERATION_IDEMPOTENCY : operation_location
+    WAREHOUSES o|--o{ STOCK_OPERATION_IDEMPOTENCY : related_location
+
+    PRODUCTS {
+        uuid id PK
+        string sku UK
+        string name
+        boolean is_active
+        decimal reorder_level
+        decimal standard_unit_cost
+    }
+
+    WAREHOUSES {
+        uuid id PK
+        string code UK
+        string name
+        boolean is_active
+    }
+
+    INVENTORY_BALANCES {
+        uuid id PK
+        uuid product_id FK
+        uuid warehouse_id FK
+        decimal on_hand_quantity
+        decimal reserved_quantity
+        bigint version
+    }
+
+    STOCK_MOVEMENTS {
+        uuid id PK
+        uuid product_id FK
+        uuid warehouse_id FK
+        uuid related_warehouse_id FK
+        int type
+        decimal quantity_delta
+        string reference
+        uuid operation_id
+        datetime occurred_at_utc
+        string actor_id
+    }
+
+    STOCK_RESERVATIONS {
+        uuid id PK
+        uuid product_id FK
+        uuid warehouse_id FK
+        decimal quantity
+        string reference
+        int status
+        datetime created_at_utc
+        datetime completed_at_utc
+    }
+
+    STOCK_OPERATION_IDEMPOTENCY {
+        uuid operation_id PK
+        uuid product_id FK
+        uuid warehouse_id FK
+        uuid related_warehouse_id FK
+        int type
+        decimal quantity_delta
+        string reference
+        datetime created_at_utc
+    }

@@ -1,0 +1,85 @@
+@baseUrl = http://localhost:5079
+@token = REPLACE_WITH_A_VALID_BEARER_TOKEN
+
+### Liveness
+GET {{baseUrl}}/health/live
+Accept: application/json
+
+###
+
+### Database readiness
+GET {{baseUrl}}/health/ready
+Accept: application/json
+
+###
+
+### Reconciliation status
+GET {{baseUrl}}/health/reconciliation
+Accept: application/json
+
+###
+
+### List products (catalog read endpoint)
+GET {{baseUrl}}/api/products?page=1&pageSize=20&sortBy=sku&sortDirection=asc
+Accept: application/json
+
+###
+
+### List warehouses (catalog read endpoint)
+GET {{baseUrl}}/api/warehouses?page=1&pageSize=20&sortBy=code&sortDirection=asc
+Accept: application/json
+
+###
+
+### Create a product (requires a valid bearer token)
+POST {{baseUrl}}/api/products
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "sku": "DEMO-100",
+  "name": "Demonstration Product",
+  "reorderLevel": 5.000,
+  "standardUnitCost": 12.5000
+}
+
+###
+
+### Read inventory balances (requires a valid bearer token)
+GET {{baseUrl}}/api/inventory/balances?page=1&pageSize=20
+Authorization: Bearer {{token}}
+Accept: application/json
+
+###
+
+### Read stock movement history (requires a valid bearer token)
+GET {{baseUrl}}/api/inventory/movements?page=1&pageSize=20
+Authorization: Bearer {{token}}
+Accept: application/json
+
+###
+
+### Daily receipt/shipment trends (requires a valid bearer token)
+GET {{baseUrl}}/api/inventory/reports/movements/trends?fromUtc=2026-10-01T00:00:00Z&toUtc=2026-11-01T00:00:00Z
+Authorization: Bearer {{token}}
+Accept: application/json
+
+###
+
+### Low-stock report (requires a valid bearer token)
+GET {{baseUrl}}/api/inventory/reports/low-stock?page=1&pageSize=20
+Authorization: Bearer {{token}}
+Accept: application/json
+
+###
+
+### Inventory valuation (requires a valid bearer token)
+GET {{baseUrl}}/api/inventory/reports/valuation?page=1&pageSize=20
+Authorization: Bearer {{token}}
+Accept: application/json
+
+###
+
+### Development OpenAPI document
+GET {{baseUrl}}/openapi/v1.json
+Accept: application/json
