@@ -33,6 +33,13 @@ jobs:
       FORGESTOCK_TEST_CONNECTION_STRING: >-
         Host=localhost;Port=5432;Database=forgestock_test;Username=postgres;Password=postgres
 
+      ConnectionStrings__DefaultConnection: >-
+        Host=localhost;Port=5432;Database=forgestock_test;Username=postgres;Password=postgres
+
+      Authentication__Jwt__Issuer: ForgeStock.Tests
+      Authentication__Jwt__Audience: ForgeStock.Api.Tests
+      Authentication__Jwt__SigningKey: integration-test-signing-key-at-least-32-bytes-long
+
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
